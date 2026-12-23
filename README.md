@@ -134,4 +134,6 @@ See [docs/JETBRAINS_WORKFLOW.md](docs/JETBRAINS_WORKFLOW.md).
   valorant-api.com into the ignored `cache/` folder; none of it is committed. The art belongs to Riot Games and is
   used under Riot's fan-content policy for this free, non-commercial project. The sidebar toggle "Game map art"
   switches to a callout-only board.
-- VALORANT is a trademark of Riot Games, Inc. This project is not endorsed by Riot Games or GRID.
+- The MIT license covers the code only. The GRID match data is not part of this repository and is licensed separately.
+- Not endorsed by GRID.
+- C9 TIMEOUT isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.

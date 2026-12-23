@@ -7,6 +7,7 @@ from datetime import date
 
 from .analysis import Read, carryover_for, pct
 from .backtest import trust_label
+from .config import RIOT_NOTICE
 from .i18n import t
 
 
@@ -48,7 +49,7 @@ h1{{margin:0;font-size:26px}} .sub{{color:#555;margin:4px 0 16px}}
 <div class="bar"></div>{note}
 <div class="stats">{stat_html}</div>
 {read_html}
-<footer>{esc(t(lang, 'r_footer'))}</footer>
+<footer>{esc(t(lang, 'r_footer'))}<br>{esc(RIOT_NOTICE)}</footer>
 </body></html>"""
 
 

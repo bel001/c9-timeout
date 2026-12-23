@@ -33,3 +33,8 @@ PRESSURE_ORDER = ["Normal", "Map point", "Overtime"]
 OPENING_UTILITY_SECONDS = 40
 
 CLOUD9_TEAM_NAMES = ("Cloud9", "Cloud9 GC")
+
+RIOT_NOTICE = (
+    "C9 TIMEOUT isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or a"
+    "nyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc."
+)

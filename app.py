@@ -18,7 +18,7 @@ from c9_timeout.analysis import (
 )
 from c9_timeout.backtest import load_backtest, trust_key, trust_label
 from c9_timeout.config import (
-    BUILD_INFO_FILE, BUY_ORDER, CALLOUTS_FILE, CLOUD9_TEAM_NAMES, DATA_DIR, MOMENTUM_ORDER, OPENING_UTILITY_SECONDS,
+    BUILD_INFO_FILE, BUY_ORDER, CALLOUTS_FILE, RIOT_NOTICE, CLOUD9_TEAM_NAMES, DATA_DIR, MOMENTUM_ORDER, OPENING_UTILITY_SECONDS,
     ROUNDS_FILE, UTILITY_FILE,
 )
 from c9_timeout.mapdata import load_maps
@@ -124,6 +124,8 @@ with st.sidebar.expander(t(lang, "data")):
     binfo = json.loads(BUILD_INFO_FILE.read_text()) if BUILD_INFO_FILE.exists() else {}
     st.caption(t(lang, "data_caption", series=binfo.get("series_with_rounds", "?"), rounds=binfo.get("team_rounds", 0),
                  teams=binfo.get("teams", "?"), casts=len(ut)))
+
+st.sidebar.caption(RIOT_NOTICE)
 
 # ------------------------------------------------------------------ hero
 

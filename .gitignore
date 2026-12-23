@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Sky's The Limit 2026 hackathon data: licensed, must not be committed
+stl-hackathon-2026-grid-starter/
+*.zst
+*.jsonl
+# Anything derived from the data (round tables, caches, exports)
+cache/
+exports/
+*.parquet
+*.sqlite
+*.duckdb
+*.csv
+
+# Map callouts are downloaded at build time, not committed
+map_callouts.json
+
+# Local tooling
+.env
+.DS_Store

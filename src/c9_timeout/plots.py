@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 
+from .i18n import t as tr
 from .mapdata import MapInfo, map_image
 
 C9_BLUE = "#00AEEF"
@@ -103,7 +104,8 @@ def add_heat(fig: go.Figure, info: MapInfo | None, xs, ys, kind: str = "duel", n
     ))
 
 
-def add_routes(fig: go.Figure, info: MapInfo | None, rt: pd.DataFrame, color: str = C9_BLUE) -> None:
+def add_routes(fig: go.Figure, info: MapInfo | None, rt: pd.DataFrame, color: str = C9_BLUE,
+               lang: str = "en") -> None:
     """Arrows between zone centres; width and opacity scale with how often the move happens."""
     if rt.empty:
         return
@@ -119,20 +121,20 @@ def add_routes(fig: go.Figure, info: MapInfo | None, rt: pd.DataFrame, color: st
         ts = np.linspace(0, 1, 16)
         px = (1 - ts) ** 2 * fu[i] + 2 * (1 - ts) * ts * cx + ts ** 2 * tu[i]
         py = (1 - ts) ** 2 * fv[i] + 2 * (1 - ts) * ts * cy + ts ** 2 * tv[i]
-        label = f"{r['from']} › {r['to']}<br>{r['rounds']} rounds ({r['share']:.0%}) · arrives ~{r['t']:.0f}s"
+        label = tr(lang, "p_route_hover", a=r["from"], b=r["to"], r=r["rounds"], s=r["share"], t=r["t"])
         fig.add_trace(go.Scatter(
             x=px, y=py, mode="lines", line=dict(width=2 + 9 * w, color=color, shape="spline"),
             opacity=0.35 + 0.6 * w, hovertemplate=label + "<extra></extra>",
-            name="Probable routes", legendgroup="routes", showlegend=(i == 0),
+            name=tr(lang, "p_routes"), legendgroup="routes", showlegend=(i == 0),
         ))
         fig.add_annotation(x=tu[i], y=tv[i], ax=px[-3], ay=py[-3], xref="x", yref="y", axref="x", ayref="y",
                            showarrow=True, arrowhead=2, arrowsize=1.1, arrowwidth=1.5 + 3 * w,
                            arrowcolor=color, opacity=0.5 + 0.5 * w, text="")
 
 
-def add_points(fig: go.Figure, info: MapInfo | None, rows: pd.DataFrame, side: str) -> None:
+def add_points(fig: go.Figure, info: MapInfo | None, rows: pd.DataFrame, side: str, lang: str = "en") -> None:
     fk = rows[rows["fk_known"] & rows["fk_x"].notna()]
-    for won, color, name in ((True, WIN, "Opening duel won"), (False, LOSS, "Opening duel lost")):
+    for won, color, name in ((True, WIN, tr(lang, "p_duel_won")), (False, LOSS, tr(lang, "p_duel_lost"))):
         part = fk[fk["fk_won"] == won]
         if part.empty:
             continue
@@ -148,19 +150,20 @@ def add_points(fig: go.Figure, info: MapInfo | None, rows: pd.DataFrame, side: s
     plants = rows[rows[col] & rows["plant_x"].notna()]
     for site, part in plants.groupby("plant_site"):
         u, v = _xy(info, part["plant_x"], part["plant_y"])
-        label = "Their plant" if side == "attacker" else "Enemy plant"
+        label = tr(lang, "p_their_plant") if side == "attacker" else tr(lang, "p_enemy_plant")
         fig.add_trace(go.Scatter(
             x=u, y=v, mode="markers", name=f"{label} {site}",
             marker=dict(size=13, symbol="diamond", color=SITE_COLORS.get(site, "#ccc"),
                         line=dict(width=1.5, color="#0b111c")),
-            text=[f"Plant {site} at {t:.0f}s · {'won' if w else 'lost'}" for t, w in
-                  zip(part["plant_time"].fillna(0), part["won"])],
+            text=[tr(lang, "p_plant_hover", site=site, t=t, res=tr(lang, "p_won" if w else "p_lost"))
+                  for t, w in zip(part["plant_time"].fillna(0), part["won"])],
             hovertemplate="%{text}<extra></extra>",
         ))
 
 
 def tactical_map(rows: pd.DataFrame, casts: pd.DataFrame, rt: pd.DataFrame, info: MapInfo | None, side: str,
-                 title: str, heat: str, show_routes: bool, show_points: bool, labels: bool, art: bool) -> go.Figure:
+                 title: str, heat: str, show_routes: bool, show_points: bool, labels: bool, art: bool,
+                 lang: str = "en") -> go.Figure:
     fig = board(info, title, labels=labels, art=art)
     if heat == "Opening duels":
         fk = rows[rows["fk_known"] & rows["fk_x"].notna()]
@@ -172,9 +175,9 @@ def tactical_map(rows: pd.DataFrame, casts: pd.DataFrame, rt: pd.DataFrame, info
         p = rows[rows[col] & rows["plant_x"].notna()]
         add_heat(fig, info, p["plant_x"], p["plant_y"], "plant")
     if show_routes:
-        add_routes(fig, info, rt)
+        add_routes(fig, info, rt, lang=lang)
     if show_points:
-        add_points(fig, info, rows, side)
+        add_points(fig, info, rows, side, lang=lang)
     return fig
 
 
@@ -195,7 +198,7 @@ def utility_map(casts: pd.DataFrame, info: MapInfo | None, title: str, art: bool
 
 
 def round_timeline(rows: pd.DataFrame, casts: pd.DataFrame, info: MapInfo | None, title: str,
-                   art: bool = True, step: int = 5, end: int = 40) -> go.Figure:
+                   art: bool = True, step: int = 5, end: int = 40, lang: str = "en") -> go.Figure:
     """Animated replay of the opening seconds across all matching rounds: utility casts appear in
     the window they were thrown, opening duels when they happened. Press play."""
     fig = board(info, "", labels=False, art=art, height=760)
@@ -211,33 +214,33 @@ def round_timeline(rows: pd.DataFrame, casts: pd.DataFrame, info: MapInfo | None
         tu, tv = _xy(info, trail["x"], trail["y"])
         du, dv = _xy(info, d["fk_x"], d["fk_y"])
         return [
-            go.Scatter(x=tu, y=tv, mode="markers", name="Earlier utility",
+            go.Scatter(x=tu, y=tv, mode="markers", name=tr(lang, "p_earlier"),
                        marker=dict(size=6, color="rgba(0,174,239,0.25)")),
-            go.Scatter(x=cu, y=cv, mode="markers", name="Utility cast",
+            go.Scatter(x=cu, y=cv, mode="markers", name=tr(lang, "p_cast"),
                        marker=dict(size=10, color=C9_BLUE, line=dict(width=1, color="#e8eef7")),
                        text=[f"{a.title()} {b.replace('-', ' ')} · {z}" for a, b, z in
                              zip(c["agent"], c["ability"], c["zone"])], hovertemplate="%{text}<extra></extra>"),
-            go.Scatter(x=du, y=dv, mode="markers", name="Opening duel",
+            go.Scatter(x=du, y=dv, mode="markers", name=tr(lang, "p_duel"),
                        marker=dict(size=16, symbol="x", color=[WIN if w else LOSS for w in d["fk_won"]],
                                    line=dict(width=1, color="#0b111c")),
-                       text=[f"{p} · {z} · {'won' if w else 'lost'}" for p, z, w in
+                       text=[f"{p} · {z} · {tr(lang, 'p_won' if w else 'p_lost')}" for p, z, w in
                              zip(d["fk_player"], d["fk_zone"], d["fk_won"])], hovertemplate="%{text}<extra></extra>"),
         ]
 
-    for tr in layer(0):
-        fig.add_trace(tr)
+    for trace in layer(0):
+        fig.add_trace(trace)
     idx = list(range(n_static, n_static + 3))
     fig.frames = [go.Frame(data=layer(t0), traces=idx, name=f"{t0}") for t0 in windows]
     fig.update_layout(
         updatemenus=[dict(type="buttons", direction="left", showactive=False, x=0.0, y=1.0, xanchor="left", yanchor="bottom",
                           bgcolor="#00AEEF", font=dict(color="#0b111c", family=FONT, size=14),
-                          buttons=[dict(label="Play", method="animate",
+                          buttons=[dict(label=tr(lang, "p_play"), method="animate",
                                         args=[None, dict(frame=dict(duration=900, redraw=True),
                                                          transition=dict(duration=300), fromcurrent=True)]),
-                                   dict(label="Pause", method="animate",
+                                   dict(label=tr(lang, "p_pause"), method="animate",
                                         args=[[None], dict(frame=dict(duration=0), mode="immediate")])])],
         sliders=[dict(active=0, x=0.16, len=0.84, y=1.0, yanchor="bottom", pad=dict(t=0, b=10),
-                      currentvalue=dict(prefix="Round time: ", suffix=" s", font=dict(family=FONT, size=15)),
+                      currentvalue=dict(prefix=tr(lang, "p_time"), suffix=" s", font=dict(family=FONT, size=15)),
                       font=dict(family=FONT), bgcolor="#1f2b40", activebgcolor=C9_BLUE,
                       steps=[dict(label=f"{t0}–{t0 + step}", method="animate",
                                   args=[[f"{t0}"], dict(frame=dict(duration=0, redraw=True), mode="immediate")])
@@ -247,14 +250,14 @@ def round_timeline(rows: pd.DataFrame, casts: pd.DataFrame, info: MapInfo | None
     return fig
 
 
-def trust_chart(carryover: dict, labels: dict[str, str]) -> go.Figure:
+def trust_chart(carryover: dict, labels: dict[str, str], lang: str = "en") -> go.Figure:
     kinds = [k for k in carryover if carryover[k].get("rounds")]
     kinds.sort(key=lambda k: carryover[k].get("carryover") or 0, reverse=True)
     names = [labels.get(k, k) for k in kinds]
     fig = go.Figure()
-    for key, name, color in (("history", "Flagged habit, last 180 days", "#5b667a"),
-                             ("next", "Same habit, next series", C9_BLUE),
-                             ("league", "League rate", "#2a3346")):
+    for key, name, color in (("history", tr(lang, "p_hist"), "#5b667a"),
+                             ("next", tr(lang, "p_next"), C9_BLUE),
+                             ("league", tr(lang, "p_league"), "#2a3346")):
         fig.add_trace(go.Bar(x=names, y=[carryover[k][key] for k in kinds], name=name, marker_color=color,
                              text=[f"{carryover[k][key]:.0%}" for k in kinds], textposition="outside"))
     fig.update_layout(barmode="group", height=430, yaxis=dict(tickformat=".0%", range=[0, 1], gridcolor="#1a2333"),

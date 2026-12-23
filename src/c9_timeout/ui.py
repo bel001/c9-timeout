@@ -8,12 +8,8 @@ import io
 import math
 from functools import lru_cache
 
+from .i18n import kind_tag, t
 from .mapdata import MapInfo, map_image
-
-KIND_TAGS = {
-    "utility": "UTILITY", "operator": "OPERATOR", "site": "SITE", "tempo": "TEMPO", "retake": "RETAKE",
-    "contact": "FIRST DUEL", "fold": "MOMENTUM", "danger": "DANGER", "weak": "WEAK SPOT",
-}
 
 CSS = """
 <style>
@@ -122,12 +118,13 @@ def _w(x) -> float:
 
 
 def tile(label: str, value: str, team: float | None = None, league: float | None = None, sub: str = "",
-         delay: float = 0.0) -> str:
+         delay: float = 0.0, lang: str = "en") -> str:
     bars = ""
     if team is not None:
         bars = (f"<div class='bars'><div class='bar t'><i style='width:{_w(team) * 100:.0f}%'></i></div>"
                 f"<div class='bar l'><i style='width:{_w(league) * 100:.0f}%'></i></div>"
-                f"<div class='legend'><span class='sw t'></span>Team <span class='sw l'></span>League "
+                f"<div class='legend'><span class='sw t'></span>{t(lang, 'legend_team')} "
+                f"<span class='sw l'></span>{t(lang, 'legend_league')} "
                 f"{'' if league is None else f'{_w(league):.0%}'}</div></div>")
     return (f"<div class='tile' style='animation-delay:{delay:.2f}s'><div class='lab'>{esc(label)}</div>"
             f"<div class='val'>{esc(value)}</div><div class='sub'>{esc(sub)}</div>{bars}</div>")
@@ -137,11 +134,13 @@ def tiles(items: list[str]) -> str:
     return f"<div class='tiles'>{''.join(items)}</div>"
 
 
-def read_card(i: int, kind: str, headline: str, evidence: str, counter: str, chips: str, trust: str) -> str:
-    cls = {"Holds up": "good", "Rarely holds up": "bad"}.get(trust, "")
+def read_card(i: int, kind: str, headline: str, evidence: str, counter: str, chips: str, trust_key: str,
+              lang: str = "en") -> str:
+    cls = {"holds": "good", "rarely": "bad"}.get(trust_key, "")
     return (f"<div class='read {cls}' style='animation-delay:{0.08 * i:.2f}s'><div class='num'>0{i}</div>"
-            f"<div class='tag'>{esc(KIND_TAGS.get(kind, kind.upper()))}</div><h4>{esc(headline)}</h4>"
-            f"<div class='ev'>{esc(evidence)}</div><div class='ct'><b>COUNTER</b>{esc(counter)}</div>{chips}</div>")
+            f"<div class='tag'>{esc(kind_tag(lang, kind))}</div><h4>{esc(headline)}</h4>"
+            f"<div class='ev'>{esc(evidence)}</div><div class='ct'><b>{t(lang, 'counter')}</b>{esc(counter)}</div>"
+            f"{chips}</div>")
 
 
 def section(title: str) -> str:

@@ -1,0 +1,384 @@
+"""English / Spanish text for the app, the reads and the exported card.
+
+Internal values (buy types, momentum, sides) stay in English in the data; `val()` translates them
+for display only.
+"""
+
+from __future__ import annotations
+
+LANGS = {"en": "English", "es": "Español"}
+
+VALUES = {
+    "es": {
+        "Pistol": "Pistola", "Eco": "Eco", "Semi-eco": "Semi-eco", "Force": "Force (forzada)",
+        "Full buy": "Compra completa", "Any": "Cualquiera",
+        "After win": "Tras ganar", "After 2+ wins": "Tras 2+ victorias", "After loss": "Tras perder",
+        "After 2+ losses": "Tras 2+ derrotas", "Half start": "Inicio de mitad",
+        "Normal": "Normal", "Map point": "Punto de mapa", "Overtime": "Prórroga",
+        "attacker": "Ataque", "defender": "Defensa",
+        "score pressure": "presión del marcador", "momentum": "racha", "buy type": "tipo de compra",
+    },
+}
+
+UI = {
+    # sidebar
+    "tagline": ("What does the opponent do in *this* round situation, and will it still be true next match?",
+                "¿Qué hace el rival en *esta* situación de ronda, y seguirá siendo cierto el próximo partido?"),
+    "mode": ("Mode", "Modo"),
+    "mode_scout": ("Scout opponent", "Scoutear rival"),
+    "mode_self": ("Self-scout Cloud9", "Auto-scout Cloud9"),
+    "team": ("Team", "Equipo"),
+    "help_self": ("What opponents can read about Cloud9.", "Lo que los rivales pueden leer de Cloud9."),
+    "help_scout": ("Teams Cloud9 has played are listed first, the ones with the most data on top.",
+                   "Primero los rivales de Cloud9, con los que tienen más datos arriba."),
+    "series": ("series", "series"),
+    "map": ("Map", "Mapa"),
+    "maps_played": ("maps played", "mapas jugados"),
+    "since": ("Use matches since", "Usar partidos desde"),
+    "since_help": ("Default: the 180 days before their latest match, to follow the current roster.",
+                   "Por defecto: los 180 días antes de su último partido, para seguir al roster actual."),
+    "art": ("Game map art", "Arte del mapa"),
+    "art_help": ("Minimap and splash images from valorant-api.com (Riot Games assets, fan-use policy). "
+                 "Turn off for the callout-only board.",
+                 "Minimapa e imágenes de valorant-api.com (recursos de Riot Games, política para fans). "
+                 "Apágalo para ver solo los nombres de zonas."),
+    "data": ("Data", "Datos"),
+    "data_caption": ("{series} series · {rounds:,} team-rounds · {teams} teams · {casts:,} opening casts. "
+                     "Match data provided by GRID. Callouts and map art from valorant-api.com. VALORANT © Riot Games.",
+                     "{series} series · {rounds:,} rondas-equipo · {teams} equipos · {casts:,} habilidades iniciales. "
+                     "Datos de partidos de GRID. Zonas y arte de mapas de valorant-api.com. VALORANT © Riot Games."),
+    # hero
+    "kick_scout": ("OPPONENT SCOUTING REPORT", "INFORME DE SCOUTING DEL RIVAL"),
+    "kick_self": ("SELF-SCOUT · CLOUD9", "AUTO-SCOUT · CLOUD9"),
+    "chip_maps": ("{n} maps in window", "{n} mapas en el periodo"),
+    "chip_record": ("Map record {w}–{l}", "Récord en el mapa {w}–{l}"),
+    "chip_rounds": ("{n} team-rounds", "{n} rondas"),
+    "chip_last": ("Last match {d}", "Último partido {d}"),
+    # tabs
+    "tab_card": ("Timeout card", "Tarjeta de timeout"),
+    "tab_map": ("Tactical map", "Mapa táctico"),
+    "tab_replay": ("Round replay", "Repetición de ronda"),
+    "tab_util": ("Opening utility", "Utilidad inicial"),
+    "tab_matrix": ("Situation matrix", "Matriz de situaciones"),
+    "tab_trust": ("Can I trust this?", "¿Puedo confiar en esto?"),
+    # card inputs
+    "they_are_on": ("They are on", "Ellos están en"),
+    "attack": ("Attack", "Ataque"),
+    "defense": ("Defense", "Defensa"),
+    "round": ("Round", "Ronda"),
+    "us": ("Us", "Nosotros"),
+    "their_buy": ("Their buy", "Su compra"),
+    "buy_help": ("Team loadout after the buy phase. Eco < 5k, semi-eco < 10k, force < 20k, full ≥ 20k.",
+                 "Valor del equipo al terminar la compra. Eco < 5k, semi-eco < 10k, force < 20k, completa ≥ 20k."),
+    "their_last": ("Their last rounds", "Sus últimas rondas"),
+    "pistol_round": ("Pistol round", "Ronda de pistolas"),
+    "half_start": ("Half start", "Inicio de mitad"),
+    "no_rounds": ("No rounds for this team on this map and side in the selected window. Move the date back.",
+                  "No hay rondas de este equipo en este mapa y lado en el periodo elegido. Retrocede la fecha."),
+    "widened": ("Only a few exact matches, so the card widened: **{what}** ignored. Using {n} rounds: {label}.",
+                "Hay pocas rondas exactas, así que la tarjeta amplió la búsqueda: se ignoró **{what}**. "
+                "Usando {n} rondas: {label}."),
+    "matching": ("{n} matching rounds · {label} · league: {ln:,} rounds",
+                 "{n} rondas que coinciden · {label} · liga: {ln:,} rondas"),
+    "t_win": ("They win this round", "Ganan esta ronda"),
+    "t_op": ("Operator chance", "Probabilidad de Operator"),
+    "t_holder": ("Usual holder: {h}", "Suele llevarlo: {h}"),
+    "t_noholder": ("No regular holder", "Sin portador fijo"),
+    "t_fk": ("First duel won", "Primer duelo ganado"),
+    "t_fk_sub": ("Median first kill at {t:.0f}s", "Primera kill mediana a los {t:.0f}s"),
+    "t_plant": ("Where they plant %", "Dónde plantan %"),
+    "t_plant_sub": ("Plant in {p} of rounds · median {t:.0f}s", "Plantan en el {p} de las rondas · mediana {t:.0f}s"),
+    "t_retake": ("Weakest retake", "Retake más débil"),
+    "t_retake_sub": ("rounds won after a plant there", "rondas ganadas tras un plante ahí"),
+    "legend_team": ("Team", "Equipo"),
+    "legend_league": ("League", "Liga"),
+    "the_read": ("The read", "La lectura"),
+    "nothing": ("Nothing here stands out from the league. Play your default and save the timeout for your own call.",
+                "Nada destaca frente a la liga. Juega tu default y usa el timeout para tu propia jugada."),
+    "more_reads": ("{n} more reads", "{n} lecturas más"),
+    "counter": ("COUNTER", "RESPUESTA"),
+    "counter_word": ("Counter", "Respuesta"),
+    "sample": ("Sample: {c}", "Muestra: {c}"),
+    "next_match": ("Next match: {l}", "Próximo partido: {l}"),
+    "repeats": (" · {c:.0%} of the edge repeats", " · se repite el {c:.0%} de la ventaja"),
+    "download": ("Download printable card (HTML)", "Descargar tarjeta imprimible (HTML)"),
+    "conf_High": ("High", "Alta"), "conf_Medium": ("Medium", "Media"), "conf_Low": ("Low", "Baja"),
+    # map tab
+    "map_caption": ("Same situation as the Timeout card. Heat shows where things happen most. Routes are the most "
+                    "common moves of one player between callouts in the first 40 s, from the time order of their "
+                    "utility casts and opening duels (the feed has no continuous movement). Hover for details; drag "
+                    "to pan, scroll to zoom.",
+                    "Misma situación que la tarjeta de timeout. El calor muestra dónde pasa más. Las rutas son los "
+                    "movimientos más comunes de un jugador entre zonas en los primeros 40 s, según el orden de su "
+                    "utilidad y su primer duelo (los datos no traen el movimiento continuo). Pasa el cursor para ver "
+                    "detalles; arrastra para mover, rueda para hacer zoom."),
+    "heat_layer": ("Heat layer", "Capa de calor"),
+    "heat_duels": ("Opening duels", "Primeros duelos"),
+    "heat_util": ("Opening utility", "Utilidad inicial"),
+    "heat_plants": ("Plants", "Plantes"),
+    "heat_off": ("Off", "Apagado"),
+    "routes": ("Routes", "Rutas"),
+    "duels_plants": ("Duels & plants", "Duelos y plantes"),
+    "callouts": ("Callouts", "Zonas"),
+    "no_situation": ("No rounds in this situation.", "No hay rondas en esta situación."),
+    "top_routes": ("Top routes", "Rutas principales"),
+    "few_moves": ("Not enough tracked moves.", "No hay suficientes movimientos registrados."),
+    "route_line": ("{r} rounds · {s:.0%} · ~{t:.0f}s", "{r} rondas · {s:.0%} · ~{t:.0f}s"),
+    "opening_duels": ("Opening duels", "Primeros duelos"),
+    "duel_line": ("{k} rounds · {s:.0%} (league {l:.0%})", "{k} rondas · {s:.0%} (liga {l:.0%})"),
+    # replay
+    "replay_caption": ("All matching rounds replayed together, 5 seconds at a time. Blue: utility cast in that window "
+                       "(faded: the previous 10 s). X: opening duel, green if they won it, red if they lost it. "
+                       "Press Play.",
+                       "Todas las rondas de la situación a la vez, de 5 en 5 segundos. Azul: utilidad lanzada en ese "
+                       "tramo (tenue: los 10 s anteriores). X: primer duelo, verde si lo ganaron y rojo si lo "
+                       "perdieron. Pulsa Play."),
+    # utility tab
+    "util_caption": ("Abilities cast in the first {s} s after the buy phase, by cast position (where the player stood). "
+                     "Share = rounds with that cast out of the rounds they had that agent. League = other teams' "
+                     "players on the same agent, map and side. Uses all buy types on this side.",
+                     "Habilidades lanzadas en los primeros {s} s tras la compra, según dónde estaba el jugador. "
+                     "Porcentaje = rondas con ese lanzamiento sobre las rondas en que tenían ese agente. Liga = "
+                     "jugadores de otros equipos con el mismo agente, mapa y lado. Incluye todos los tipos de compra."),
+    "no_util": ("No opening utility recorded in this window.", "No hay utilidad inicial registrada en este periodo."),
+    "agents_on_map": ("Agents on the map", "Agentes en el mapa"),
+    "util_title": ("Opening utility · {label}", "Utilidad inicial · {label}"),
+    "util_note": ("Opening-utility reads have the best next-match record of any read type ({l}).",
+                  "Las lecturas de utilidad inicial son las que mejor se repiten en el siguiente partido ({l})."),
+    "col_agent": ("Agent", "Agente"), "col_ability": ("Ability", "Habilidad"), "col_from": ("Cast from", "Desde"),
+    "col_rounds": ("Rounds", "Rondas"), "col_of": ("Of", "De"), "col_share": ("Share", "Porcentaje"),
+    "col_league": ("League", "Liga"), "col_lift": ("Lift", "Diferencia"),
+    # matrix
+    "matrix_caption": ("Every situation at once, for match prep. Team numbers next to the league in the same "
+                       "situation. Rows with fewer than 4 rounds are hidden.",
+                       "Todas las situaciones a la vez, para preparar el partido. Los números del equipo junto a los "
+                       "de la liga en la misma situación. Se ocultan las filas con menos de 4 rondas."),
+    "side": ("Side", "Lado"),
+    "split_by": ("Split by", "Dividir por"),
+    "by_buy": ("Buy", "Compra"),
+    "by_buy_mom": ("Buy + momentum", "Compra + racha"),
+    "not_enough": ("Not enough rounds in the window.", "No hay suficientes rondas en el periodo."),
+    "m_buy": ("Buy", "Compra"), "m_momentum": ("Momentum", "Racha"), "m_rounds": ("Rounds", "Rondas"),
+    "m_win": ("Win %", "Victoria %"), "m_lwin": ("League win %", "Victoria liga %"), "m_op": ("Op %", "Op %"),
+    "m_lop": ("League Op %", "Op liga %"), "m_fk": ("First kill %", "Primera kill %"),
+    "m_plant": ("Plant %", "Plante %"), "m_retake": ("Retake win %", "Retake ganado %"),
+    # trust
+    "trust_intro": ("Most scouting tools show what a team did. **TIMEOUT also checks whether that kind of habit is "
+                    "still there in the next match.** For every team, map and series in the corpus, we flag the "
+                    "habits this app would show using only the previous 180 days, then look at the next series in "
+                    "the same situation.\n\n*Carryover* is the share of the edge over the league that survives. "
+                    "100% means the habit repeated exactly; 0% means the team played like the league average.",
+                    "La mayoría de herramientas de scouting muestran lo que hizo un equipo. **TIMEOUT además comprueba "
+                    "si ese tipo de hábito sigue ahí en el siguiente partido.** Para cada equipo, mapa y serie, "
+                    "marcamos los hábitos que mostraría la app usando solo los 180 días anteriores, y luego miramos la "
+                    "siguiente serie en la misma situación.\n\n*Arrastre* es la parte de la ventaja sobre la liga que "
+                    "se mantiene. 100% significa que el hábito se repitió igual; 0%, que el equipo jugó como la media "
+                    "de la liga."),
+    "no_backtest": ("Backtest results not found. Run `uv run python build_cache.py` without `--skip-backtest`.",
+                    "No se encontraron resultados del backtest. Ejecuta `uv run python build_cache.py` sin "
+                    "`--skip-backtest`."),
+    "c_type": ("Read type", "Tipo de lectura"), "c_flags": ("Flags tested", "Hábitos probados"),
+    "c_next_rounds": ("Next-series rounds", "Rondas en la serie siguiente"),
+    "c_hist": ("Last 180 days", "Últimos 180 días"), "c_next": ("Next series", "Serie siguiente"),
+    "c_league": ("League", "Liga"), "c_carry": ("Carryover", "Arrastre"), "c_verdict": ("Verdict", "Veredicto"),
+    "trust_meaning": ("**What this means for a coach**\n\n"
+                      "- **Opening utility and Operator habits hold up.** Plan lineups and Op counters around them.\n"
+                      "- **Site choice and first-duel spots mostly don't.** Teams vary them between matches, so treat "
+                      "them as tendencies to check early in the map, not as a game plan. The card ranks reads by this "
+                      "track record.",
+                      "**Qué significa para un entrenador**\n\n"
+                      "- **Los hábitos de utilidad inicial y de Operator se mantienen.** Planea lineups y respuestas "
+                      "al Op en base a ellos.\n"
+                      "- **El sitio elegido y la zona del primer duelo casi nunca.** Los equipos los cambian entre "
+                      "partidos: tómalos como tendencias a comprobar al inicio del mapa, no como plan de juego. La "
+                      "tarjeta ordena las lecturas según este historial."),
+    "sanity": ("Sanity check: predicting the plant site and the Op buy",
+               "Comprobación: predecir el sitio del plante y la compra del Op"),
+    # plots
+    "p_duel_won": ("Opening duel won", "Primer duelo ganado"),
+    "p_duel_lost": ("Opening duel lost", "Primer duelo perdido"),
+    "p_their_plant": ("Their plant", "Su plante"),
+    "p_enemy_plant": ("Enemy plant", "Plante rival"),
+    "p_plant_hover": ("Plant {site} at {t:.0f}s · {res}", "Plante {site} a los {t:.0f}s · {res}"),
+    "p_won": ("won", "ganada"), "p_lost": ("lost", "perdida"),
+    "p_routes": ("Probable routes", "Rutas probables"),
+    "p_route_hover": ("{a} › {b}<br>{r} rounds ({s:.0%}) · arrives ~{t:.0f}s",
+                      "{a} › {b}<br>{r} rondas ({s:.0%}) · llega ~{t:.0f}s"),
+    "p_earlier": ("Earlier utility", "Utilidad anterior"),
+    "p_cast": ("Utility cast", "Utilidad lanzada"),
+    "p_duel": ("Opening duel", "Primer duelo"),
+    "p_play": ("Play", "Play"), "p_pause": ("Pause", "Pausa"),
+    "p_time": ("Round time: ", "Tiempo de ronda: "),
+    "p_hist": ("Flagged habit, last 180 days", "Hábito marcado, últimos 180 días"),
+    "p_next": ("Same habit, next series", "Mismo hábito, serie siguiente"),
+    "p_league": ("League rate", "Media de la liga"),
+    # report
+    "r_title": ("Timeout Card", "Tarjeta de timeout"),
+    "r_sub": ("{label} · {n} matching rounds · generated {d}", "{label} · {n} rondas · generada el {d}"),
+    "r_widened": ("Too few rounds, so the situation was widened: {w}.",
+                  "Pocas rondas, así que se amplió la situación: {w}."),
+    "r_none": ("No habit in this situation stands out from the league. Play your default.",
+               "Ningún hábito destaca frente a la liga en esta situación. Juega tu default."),
+    "r_track": ("Sample: {c} · Next-match track record: {t}", "Muestra: {c} · Historial en el siguiente partido: {t}"),
+    "r_footer": ("C9 TIMEOUT · Match data provided by GRID (Sky's The Limit 2026 hackathon license; aggregate output "
+                 "only). Rates are team rounds in this situation; league = every other team in the same situation.",
+                 "C9 TIMEOUT · Datos de partidos de GRID (licencia del hackathon Sky's The Limit 2026; solo resultados "
+                 "agregados). Los porcentajes son rondas del equipo en esta situación; liga = el resto de equipos en "
+                 "la misma situación."),
+    "r_rounds": ("Rounds", "Rondas"),
+}
+
+KIND_LABELS = {
+    "site": ("Site choice", "Elección de sitio"),
+    "tempo": ("Execute tempo", "Ritmo de ejecución"),
+    "contact": ("First-duel location", "Zona del primer duelo"),
+    "operator": ("Operator buy", "Compra de Operator"),
+    "fold": ("Losing after the first death", "Perder tras la primera muerte"),
+    "danger": ("Round win rate in the situation", "Victorias de ronda en la situación"),
+    "utility": ("Opening utility", "Utilidad inicial"),
+    "retake": ("Retake", "Retake"),
+}
+
+KIND_TAGS = {
+    "utility": ("UTILITY", "UTILIDAD"), "operator": ("OPERATOR", "OPERATOR"), "site": ("SITE", "SITIO"),
+    "tempo": ("TEMPO", "RITMO"), "retake": ("RETAKE", "RETAKE"), "contact": ("FIRST DUEL", "PRIMER DUELO"),
+    "fold": ("MOMENTUM", "RACHA"), "danger": ("DANGER", "PELIGRO"), "weak": ("WEAK SPOT", "PUNTO DÉBIL"),
+}
+
+TRUST = {
+    "holds": ("Holds up", "Se mantiene"),
+    "partly": ("Partly holds up", "Se mantiene en parte"),
+    "rarely": ("Rarely holds up", "Rara vez se mantiene"),
+    "untested": ("Untested", "Sin probar"),
+}
+
+# (headline, evidence, counter) per read template.
+READS = {
+    "site": {
+        "en": ("They go {site}", "{k}/{n} plants on {site} ({share}; league {base})",
+               "Shade your setup toward {site}: an extra player or early rotate on first {site} contact. "
+               "Keep retake utility for {site}; {others} is the lower-risk gamble."),
+        "es": ("Van a {site}", "{k}/{n} plantes en {site} ({share}; liga {base})",
+               "Carga tu defensa hacia {site}: un jugador extra o rotación temprana al primer contacto en {site}. "
+               "Guarda utilidad de retake para {site}; {others} es la apuesta de menos riesgo."),
+    },
+    "tempo_fast": {
+        "en": ("Fast executes", "Spike down before 0:40 in {k}/{n} plants ({share}; league {base}); median plant at {t}s",
+               "Don't play for late info. Hold utility for the first 20 seconds and stack contact on entry."),
+        "es": ("Ejecuciones rápidas",
+               "Spike plantada antes de 0:40 en {k}/{n} plantes ({share}; liga {base}); plante mediano a los {t}s",
+               "No juegues a la info tardía. Guarda utilidad para los primeros 20 segundos y acumula gente en el "
+               "contacto de entrada."),
+    },
+    "tempo_slow": {
+        "en": ("Slow, default-heavy rounds",
+               "Plants after 0:40 in {k}/{n} rounds ({share}; league {base}); median plant at {t}s",
+               "Use early info utility and take map control yourself; their late hit gives you time to rotate."),
+        "es": ("Rondas lentas, de default",
+               "Plantes después de 0:40 en {k}/{n} rondas ({share}; liga {base}); plante mediano a los {t}s",
+               "Usa utilidad de información temprano y toma tú el control del mapa; su ataque tardío te da tiempo "
+               "para rotar."),
+    },
+    "retake": {
+        "en": ("Weak {site} retake", "Won {w}/{k} rounds after a {site} plant ({rate}; league {base})",
+               "Commit to {site}: get the plant down and play post-plant crossfires and lineups."),
+        "es": ("Retake débil en {site}", "Ganaron {w}/{k} rondas tras un plante en {site} ({rate}; liga {base})",
+               "Ve a {site}: planta y juega el post-plante con fuegos cruzados y lineups."),
+    },
+    "op_yes": {
+        "en": ("Operator likely ({holder})", "Op bought in {k}/{n} rounds ({share}; league {base}).{where}",
+               "Don't dry-peek long angles. Flash or smoke the Op angle before you swing; trading the Op player "
+               "first breaks their setup{died}"),
+        "es": ("Operator probable ({holder})", "Compraron Op en {k}/{n} rondas ({share}; liga {base}).{where}",
+               "No hagas peeks secos a ángulos largos. Flashea o smokea el ángulo del Op antes de salir; tradear "
+               "primero al jugador del Op rompe su setup{died}"),
+    },
+    "op_where": {"en": " Their {holder} usually takes first contact at {zone}.",
+                 "es": " Su {holder} suele tomar el primer contacto en {zone}."},
+    "op_died": {"en": " (the Op died first in {died} of their Op rounds).",
+                "es": " (el Op murió primero en el {died} de sus rondas con Op)."},
+    "op_no": {
+        "en": ("No Operator here", "Op bought in {k}/{n} rounds ({share}; league {base})",
+               "Long angles are safer than usual: rifles can contest them with standard peeks."),
+        "es": ("Sin Operator aquí", "Compraron Op en {k}/{n} rondas ({share}; liga {base})",
+               "Los ángulos largos son más seguros de lo normal: con rifle se pueden pelear con peeks estándar."),
+    },
+    "contact": {
+        "en": ("First duel at {zone}",
+               "Their opening duel happens at {zone} in {k}/{n} rounds ({share}; league {base}), around {t}s into "
+               "the round",
+               "Pre-set a crossfire or utility on {zone} before {pre}s; don't give them the first trade there for free."),
+        "es": ("Primer duelo en {zone}",
+               "Su primer duelo ocurre en {zone} en {k}/{n} rondas ({share}; liga {base}), hacia los {t}s de ronda",
+               "Prepara un fuego cruzado o utilidad en {zone} antes de los {pre}s; no les regales el primer trade ahí."),
+    },
+    "fold": {
+        "en": ("Fold after losing the first duel",
+               "Without the first kill they win only {r} of rounds (league {base}); with it, {with_}",
+               "Invest utility in winning the opening fight. One early pick decides most of these rounds."),
+        "es": ("Se caen tras perder el primer duelo",
+               "Sin la primera kill ganan solo el {r} de las rondas (liga {base}); con ella, el {with_}",
+               "Invierte utilidad en ganar la pelea inicial. Una baja temprana decide la mayoría de estas rondas."),
+    },
+    "danger": {
+        "en": ("They over-perform here", "Won {k}/{n} rounds in this situation ({w}; league {lw})",
+               "Respect it: no hero peeks, trade in pairs, take the fights they are forced into."),
+        "es": ("Rinden por encima aquí", "Ganaron {k}/{n} rondas en esta situación ({w}; liga {lw})",
+               "Respétalo: nada de peeks heroicos, tradea en parejas y toma las peleas a las que ellos están obligados."),
+    },
+    "weak": {
+        "en": ("They under-perform here", "Won {k}/{n} rounds in this situation ({w}; league {lw})",
+               "Play your standard round with confidence; this is a spot to take, not to gamble on."),
+        "es": ("Rinden por debajo aquí", "Ganaron {k}/{n} rondas en esta situación ({w}; liga {lw})",
+               "Juega tu ronda estándar con confianza; es un spot para ganar, no para arriesgar."),
+    },
+    "utility": {
+        "en": ("{agent} {ability} from {zone}",
+               "Cast from {zone} in the first {secs}s in {k}/{n} of their {agent} rounds ({share}; other {agent} "
+               "players {base})",
+               "The {agent} player stands in {zone} early: pre-aim or punish the cast position, and plan your entry "
+               "around that utility."),
+        "es": ("{agent}: {ability} desde {zone}",
+               "Lanzada desde {zone} en los primeros {secs}s en {k}/{n} de sus rondas con {agent} ({share}; otros "
+               "jugadores de {agent} {base})",
+               "El jugador de {agent} se coloca en {zone} al inicio: preapunta o castiga esa posición y planea tu "
+               "entrada alrededor de esa utilidad."),
+    },
+}
+
+
+def _i(lang: str) -> int:
+    return 1 if lang == "es" else 0
+
+
+def t(lang: str, key: str, **kw) -> str:
+    text = UI[key][_i(lang)]
+    return text.format(**kw) if kw else text
+
+
+def val(lang: str, value: str | None) -> str:
+    if value is None:
+        return ""
+    return VALUES.get(lang, {}).get(value, value)
+
+
+def kind_label(lang: str, kind: str) -> str:
+    return KIND_LABELS.get(kind, (kind, kind))[_i(lang)]
+
+
+def kind_tag(lang: str, kind: str) -> str:
+    return KIND_TAGS.get(kind, (kind.upper(), kind.upper()))[_i(lang)]
+
+
+def trust_text(lang: str, key: str) -> str:
+    return TRUST[key][_i(lang)]
+
+
+def read_text(lang: str, template: str, params: dict) -> tuple[str, str, str]:
+    lang = lang if lang in ("en", "es") else "en"
+    p = dict(params)
+    if template == "op_yes":
+        p["where"] = READS["op_where"][lang].format(**p) if p.get("zone") else ""
+        p["died"] = READS["op_died"][lang].format(**p) if p.get("died") else "."
+    h, e, c = READS[template][lang]
+    return h.format(**p), e.format(**p), c.format(**p)

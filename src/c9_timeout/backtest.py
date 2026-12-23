@@ -249,11 +249,17 @@ def load_backtest() -> dict | None:
     return None
 
 
-def trust_label(carryover: float | None) -> str:
+def trust_key(carryover: float | None) -> str:
     if carryover is None:
-        return "Untested"
+        return "untested"
     if carryover >= 0.4:
-        return "Holds up"
+        return "holds"
     if carryover >= 0.15:
-        return "Partly holds up"
-    return "Rarely holds up"
+        return "partly"
+    return "rarely"
+
+
+def trust_label(carryover: float | None, lang: str = "en") -> str:
+    from .i18n import trust_text
+
+    return trust_text(lang, trust_key(carryover))

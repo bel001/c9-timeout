@@ -26,9 +26,11 @@ class Situation:
     pressure: str | None = None
     since: str | None = None        # ISO date; only rounds on or after it
 
-    def label(self) -> str:
-        parts = [self.map.title(), self.side.title()]
-        parts += [p for p in (self.buy, self.momentum, self.pressure) if p]
+    def label(self, lang: str = "en") -> str:
+        from .i18n import val
+
+        parts = [self.map.title(), val(lang, self.side) if lang != "en" else self.side.title()]
+        parts += [val(lang, p) for p in (self.buy, self.momentum, self.pressure) if p]
         return " · ".join(parts)
 
 
@@ -250,13 +252,29 @@ def routes(rounds: pd.DataFrame, utility: pd.DataFrame, min_rounds: int = 2, top
 @dataclass
 class Read:
     kind: str
-    headline: str
-    evidence: str
-    counter: str
+    template: str
+    params: dict
     k: int
     n: int
     team_rate: float
     league_rate: float
+
+    def text(self, lang: str = "en") -> tuple[str, str, str]:
+        from .i18n import read_text
+
+        return read_text(lang, self.template, self.params)
+
+    @property
+    def headline(self) -> str:
+        return self.text()[0]
+
+    @property
+    def evidence(self) -> str:
+        return self.text()[1]
+
+    @property
+    def counter(self) -> str:
+        return self.text()[2]
 
     @property
     def lift(self) -> float:
@@ -329,31 +347,22 @@ def build_reads(
         for site, k in tp["sites"].items():
             share, base = k / tp["n_planted"], lp.get("site_share", {}).get(site, 0.0)
             if share >= 0.45 and share - base >= min_lift:
-                others = [s for s in lp.get("site_share", {}) if s != site]
-                reads.append(Read(
-                    "site", f"They go {site}",
-                    f"{k}/{tp['n_planted']} plants on {site} ({pct(share)}; league {pct(base)})",
-                    f"Shade your setup toward {site}: an extra player or early rotate on first {site} contact. "
-                    f"Keep retake utility for {site}; {'/'.join(others) or 'the other site'} is the lower-risk gamble.",
-                    k, tp["n_planted"], share, base))
+                others = "/".join(s for s in lp.get("site_share", {}) if s != site) or "?"
+                reads.append(Read("site", "site", dict(site=site, k=k, n=tp["n_planted"], share=pct(share),
+                                                       base=pct(base), others=others),
+                                  k, tp["n_planted"], share, base))
 
         ft, lft = tp.get("fast_exec", float("nan")), lp.get("fast_exec", float("nan"))
+        tmed = f"{tp['plant_time']:.0f}" if not math.isnan(tp.get("plant_time", float("nan"))) else "?"
         if not math.isnan(ft) and ft - lft >= min_lift:
             k = round(ft * tp["n_planted"])
-            reads.append(Read(
-                "tempo", "Fast executes",
-                f"Spike down before 0:40 in {k}/{tp['n_planted']} plants ({pct(ft)}; league {pct(lft)}); "
-                f"median plant at {tp['plant_time']:.0f}s",
-                "Don't play for late info. Hold utility for the first 20 seconds and stack contact on entry.",
-                k, tp["n_planted"], ft, lft))
+            reads.append(Read("tempo", "tempo_fast", dict(k=k, n=tp["n_planted"], share=pct(ft), base=pct(lft), t=tmed),
+                              k, tp["n_planted"], ft, lft))
         elif not math.isnan(ft) and lft - ft >= min_lift:
             k = round((1 - ft) * tp["n_planted"])
-            reads.append(Read(
-                "tempo", "Slow, default-heavy rounds",
-                f"Plants after 0:40 in {k}/{tp['n_planted']} rounds ({pct(1 - ft)}; league {pct(1 - lft)}); "
-                f"median plant at {tp['plant_time']:.0f}s",
-                "Use early info utility and take map control yourself; their late hit gives you time to rotate.",
-                k, tp["n_planted"], 1 - ft, 1 - lft))
+            reads.append(Read("tempo", "tempo_slow",
+                              dict(k=k, n=tp["n_planted"], share=pct(1 - ft), base=pct(1 - lft), t=tmed),
+                              k, tp["n_planted"], 1 - ft, 1 - lft))
 
     # 2. Retake weakness (defense)
     if side == "defender":
@@ -362,11 +371,8 @@ def build_reads(
             if k >= min_n and lk:
                 rate, base = w / k, lw / lk
                 if base - rate >= min_lift:
-                    reads.append(Read(
-                        "retake", f"Weak {site} retake",
-                        f"Won {w}/{k} rounds after a {site} plant ({pct(rate)}; league {pct(base)})",
-                        f"Commit to {site}: get the plant down and play post-plant crossfires and lineups.",
-                        k - w, k, 1 - rate, 1 - base))
+                    reads.append(Read("retake", "retake", dict(site=site, w=w, k=k, rate=pct(rate), base=pct(base)),
+                                      k - w, k, 1 - rate, 1 - base))
 
     # 3. Operator
     op, lop = tp.get("op_rate", 0.0), lp.get("op_rate", 0.0)
@@ -374,21 +380,14 @@ def build_reads(
     if k_op >= 3 and op - lop >= min_lift / 2:
         holder = _top_holder(tp["op_holders"])
         zones = m.team[(m.team["n_op"] > 0) & m.team["fk_player"].eq(holder)]["fk_zone"].value_counts()
-        where = f" Their {holder} usually takes first contact at {zones.index[0]}." if len(zones) else ""
         died = tp.get("op_died_first", float("nan"))
-        reads.append(Read(
-            "operator", f"Operator likely ({holder})",
-            f"Op bought in {k_op}/{n} rounds ({pct(op)}; league {pct(lop)})." + where,
-            "Don't dry-peek long angles. Flash or smoke the Op angle before you swing; "
-            "trading the Op player first breaks their setup"
-            + (f" (the Op died first in {pct(died)} of their Op rounds)." if not math.isnan(died) else "."),
+        reads.append(Read("operator", "op_yes", dict(
+            holder=holder, k=k_op, n=n, share=pct(op), base=pct(lop),
+            zone=zones.index[0] if len(zones) else "", died="" if math.isnan(died) else pct(died)),
             k_op, n, op, lop))
     elif n >= 10 and lop - op >= min_lift and lop >= 0.15:
-        reads.append(Read(
-            "operator", "No Operator here",
-            f"Op bought in {k_op}/{n} rounds ({pct(op)}; league {pct(lop)})",
-            "Long angles are safer than usual: rifles can contest them with standard peeks.",
-            n - k_op, n, 1 - op, 1 - lop))
+        reads.append(Read("operator", "op_no", dict(k=k_op, n=n, share=pct(op), base=pct(lop)),
+                          n - k_op, n, 1 - op, 1 - lop))
 
     # 4. Opening duel location
     if tp.get("fk_n", 0) >= min_n:
@@ -397,42 +396,27 @@ def build_reads(
             share, base = k / tp["fk_n"], float(league_zone.get(zone, 0.0))
             if share >= 0.25 and share - base >= min_lift * 0.8 and k >= 3:
                 t = m.team.loc[m.team["fk_zone"] == zone, "fk_time"].median()
-                reads.append(Read(
-                    "contact", f"First duel at {zone}",
-                    f"Their opening duel happens at {zone} in {k}/{tp['fk_n']} rounds "
-                    f"({pct(share)}; league {pct(base)}), around {t:.0f}s into the round",
-                    f"Pre-set a crossfire or utility on {zone} before {max(t - 3, 0):.0f}s; "
-                    "don't give them the first trade there for free.",
-                    k, tp["fk_n"], share, base))
+                reads.append(Read("contact", "contact", dict(zone=zone, k=k, n=tp["fk_n"], share=pct(share),
+                                                             base=pct(base), t=f"{t:.0f}", pre=f"{max(t - 3, 0):.0f}"),
+                                  k, tp["fk_n"], share, base))
 
     # 5. Opening-duel dependence
     if tp.get("n_without_fk", 0) >= min_n and lp.get("n_without_fk", 0):
         r, base = tp["win_without_fk"], lp["win_without_fk"]
         if base - r >= min_lift * 0.8:
             losses = tp["n_without_fk"] - round(r * tp["n_without_fk"])
-            reads.append(Read(
-                "fold", "Fold after losing the first duel",
-                f"Without the first kill they win only {pct(r)} of rounds (league {pct(base)}); "
-                f"with it, {pct(tp['win_with_fk'])}",
-                "Invest utility in winning the opening fight. One early pick decides most of these rounds.",
-                losses, tp["n_without_fk"], 1 - r, 1 - base))
+            reads.append(Read("fold", "fold", dict(r=pct(r), base=pct(base), with_=pct(tp["win_with_fk"])),
+                              losses, tp["n_without_fk"], 1 - r, 1 - base))
 
     # 6. Situation win rate (e.g. dangerous ecos)
     w, lw = tp["win"], lp.get("win", float("nan"))
     if n >= min_n and not math.isnan(lw) and abs(w - lw) >= min_lift:
         k = int(m.team["won"].sum())
+        params = dict(k=k, n=n, w=pct(w), lw=pct(lw))
         if w > lw:
-            reads.append(Read(
-                "danger", "They over-perform here",
-                f"Won {k}/{n} rounds in this situation ({pct(w)}; league {pct(lw)})",
-                "Respect it: no hero peeks, trade in pairs, take the fights they are forced into.",
-                k, n, w, lw))
+            reads.append(Read("danger", "danger", params, k, n, w, lw))
         else:
-            reads.append(Read(
-                "weak", "They under-perform here",
-                f"Won {k}/{n} rounds in this situation ({pct(w)}; league {pct(lw)})",
-                "Play your standard round with confidence; this is a spot to take, not to gamble on.",
-                n - k, n, 1 - w, 1 - lw))
+            reads.append(Read("weak", "weak", params, n - k, n, 1 - w, 1 - lw))
 
     # 7. Signature opening utility
     if utility is not None and not utility.empty:
@@ -442,13 +426,9 @@ def build_reads(
         for r in team_u.head(15).itertuples():
             base = lookup.get((r.agent, r.ability, r.zone), 0.0)
             if r.agent_rounds >= min_n and r.share >= 0.4 and r.share - base >= 0.2:
-                reads.append(Read(
-                    "utility", f"{r.agent.title()} {r.ability.replace('-', ' ')} from {r.zone}",
-                    f"Cast from {r.zone} in the first {OPENING_SECONDS}s in {r.rounds}/{r.agent_rounds} of "
-                    f"their {r.agent.title()} rounds ({pct(r.share)}; other {r.agent.title()} players "
-                    f"{pct(base)})",
-                    f"The {r.agent.title()} player stands in {r.zone} early: pre-aim or punish the cast "
-                    "position, and plan your entry around that utility.",
+                reads.append(Read("utility", "utility", dict(
+                    agent=r.agent.title(), ability=r.ability.replace("-", " "), zone=r.zone, k=int(r.rounds),
+                    n=int(r.agent_rounds), share=pct(r.share), base=pct(base), secs=OPENING_SECONDS),
                     int(r.rounds), int(r.agent_rounds), float(r.share), float(base)))
                 if sum(1 for x in reads if x.kind == "utility") >= 3:
                     break

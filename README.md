@@ -37,6 +37,8 @@ the coach which ones to trust.
 6. **Situation matrix** for match prep: every buy type (and momentum) side by side, team against league.
 7. **Self-scout** mode for Cloud9 and Cloud9 GC: what opponents can read about us.
 8. **Printable HTML card** to hand to the staff.
+9. **English and Spanish.** One switch in the sidebar translates the interface, the reads, the maps and the
+   exported card (`?lang=es` in the URL opens it in Spanish).
 
 ![Tactical map](docs/img/2-tactical-map.png)
 

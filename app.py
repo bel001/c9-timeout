@@ -1,143 +1,213 @@
 """C9 TIMEOUT: the 30-second opponent read for a tactical timeout.
 
     uv run streamlit run app.py
+
+Runs on the local GRID cache when it exists (full version), otherwise on demo/bundle.json.gz
+(hosted demo: aggregates only). Set C9_TIMEOUT_DEMO=1 to force the demo locally.
 """
 
 from __future__ import annotations
 
+import hmac
 import json
+import os
+import sys
+from pathlib import Path
 
 import pandas as pd
 import streamlit as st
 
+try:
+    import c9_timeout  # noqa: F401
+except ImportError:  # hosted without `pip install -e .`
+    sys.path.insert(0, str(Path(__file__).parent / "src"))
+
 from c9_timeout import ui
-from c9_timeout.i18n import LANGS, kind_label, t, val
-from c9_timeout.analysis import (
-    Situation, build_reads, carryover_for, match_situation, opening_utility, pct, profile, rank_reads, routes,
-    situation_matrix,
-)
+from c9_timeout.analysis import Situation, carryover_for, pct, rank_reads
 from c9_timeout.backtest import load_backtest, trust_key, trust_label
 from c9_timeout.config import (
-    BUILD_INFO_FILE, BUY_ORDER, CALLOUTS_FILE, RIOT_NOTICE, CLOUD9_TEAM_NAMES, DATA_DIR, MOMENTUM_ORDER, OPENING_UTILITY_SECONDS,
-    ROUNDS_FILE, UTILITY_FILE,
+    BUILD_INFO_FILE, BUY_ORDER, CALLOUTS_FILE, CLOUD9_TEAM_NAMES, DATA_DIR, MOMENTUM_ORDER, OPENING_UTILITY_SECONDS,
+    RIOT_NOTICE, ROUNDS_FILE, UTILITY_FILE,
 )
-from c9_timeout.mapdata import load_maps
+from c9_timeout.i18n import LANGS, kind_label, t, val
+from c9_timeout.mapdata import download_callouts, load_maps
 from c9_timeout.plots import round_timeline, tactical_map, trust_chart, utility_map
 from c9_timeout.report import timeout_card_html
+from c9_timeout.source import BUNDLE_FILE, DemoSource, LiveSource
 
 st.set_page_config(page_title="C9 TIMEOUT", page_icon="🕐", layout="wide")
 st.markdown(ui.CSS, unsafe_allow_html=True)
+
+FORCE_DEMO = os.environ.get("C9_TIMEOUT_DEMO") == "1"
+LIVE = ROUNDS_FILE.exists() and UTILITY_FILE.exists() and not FORCE_DEMO
 
 
 # ------------------------------------------------------------------ data
 
 
-@st.cache_data(show_spinner="Loading the round table ...")
-def load_rounds() -> pd.DataFrame:
-    return pd.read_parquet(ROUNDS_FILE)
+@st.cache_resource(show_spinner="Loading data ...")
+def get_source():
+    if LIVE:
+        return LiveSource(pd.read_parquet(ROUNDS_FILE), pd.read_parquet(UTILITY_FILE), load_maps(str(CALLOUTS_FILE)))
+    return DemoSource(BUNDLE_FILE)
 
 
-@st.cache_data(show_spinner="Loading opening utility ...")
-def load_utility() -> pd.DataFrame:
-    u = pd.read_parquet(UTILITY_FILE)
-    return u[u["t"] <= OPENING_UTILITY_SECONDS].reset_index(drop=True)
-
-
-@st.cache_data
-def team_table(df: pd.DataFrame) -> pd.DataFrame:
-    last = df.sort_values("date").groupby("team_id").agg(
-        name=("team", "last"), last_date=("date", "max"), series=("series_id", "nunique"), event=("event", "last"))
-    return last.reset_index()
+@st.cache_resource
+def get_maps():
+    if not CALLOUTS_FILE.exists():
+        try:
+            download_callouts()
+        except Exception:
+            return {}
+    return load_maps(str(CALLOUTS_FILE))
 
 
 def setup_guide() -> None:
     st.title("C9 TIMEOUT")
-    st.error("The local cache is missing, so there is nothing to show yet.")
+    st.error("No data found: neither the local cache nor the demo bundle.")
     st.markdown(f"""
 1. Clone the official GRID data **next to** this project (never inside it):
    ```
    git clone https://github.com/cloud9esports/stl-hackathon-2026-grid-starter.git ../stl-hackathon-2026-grid-starter
    ```
    Expected at: `{DATA_DIR}` (or set `STL_DATA_DIR`).
-2. Build the cache (about 3 minutes for all 857 series, plus 2 for the backtest):
-   ```
-   uv run python build_cache.py
-   ```
+2. Build the cache: `uv run python build_cache.py`
 3. Reload this page.
 """)
     st.stop()
 
 
-if not ROUNDS_FILE.exists() or not UTILITY_FILE.exists():
+if not LIVE and not BUNDLE_FILE.exists():
     setup_guide()
 
-df = load_rounds()
-ut = load_utility()
-maps = load_maps(str(CALLOUTS_FILE))
-bt = load_backtest() or {}
+src = get_source()
+maps = get_maps()
+bt = (src.backtest if src.demo else load_backtest()) or {}
 carry = bt.get("carryover")
-teams = team_table(df)
+scenarios = DemoSource(BUNDLE_FILE).scenarios if BUNDLE_FILE.exists() else []
 
-# ------------------------------------------------------------------ sidebar: who and where
+# ------------------------------------------------------------------ language and login
 
 st.sidebar.markdown("<div class='brand'>C9 <span>TIMEOUT</span></div>", unsafe_allow_html=True)
 lang = st.sidebar.segmented_control("Idioma · Language", list(LANGS), format_func=LANGS.get,
                                     default=st.query_params.get("lang", "en"), key="lang") or "en"
 st.query_params["lang"] = lang
+
+
+def demo_password() -> str | None:
+    try:
+        return st.secrets.get("DEMO_PASSWORD")
+    except Exception:
+        return os.environ.get("DEMO_PASSWORD")
+
+
+if src.demo and demo_password() and not st.session_state.get("auth"):
+    st.markdown("<div class='brand' style='font-size:3rem;margin-top:2rem'>C9 <span>TIMEOUT</span></div>",
+                unsafe_allow_html=True)
+    st.caption(t(lang, "login_hint"))
+    with st.form("login"):
+        pw = st.text_input(t(lang, "password"), type="password")
+        if st.form_submit_button(t(lang, "login")):
+            if hmac.compare_digest(pw.encode(), str(demo_password()).encode()):
+                st.session_state["auth"] = True
+                st.rerun()
+            st.error(t(lang, "wrong_password"))
+    st.stop()
+
 st.sidebar.caption(t(lang, "tagline"))
+if src.demo:
+    st.sidebar.markdown(f"<span class='chip mid'>{t(lang, 'demo_badge')}</span>", unsafe_allow_html=True)
+
+# ------------------------------------------------------------------ scenarios (set widget state, then rerun)
+
+teams = src.teams()
+name_of = dict(zip(teams["team_id"], teams["name"]))
+
+
+def apply_scenario(sc: dict) -> None:
+    st.session_state["mode"] = sc["mode"]
+    st.session_state["team"] = sc["team_id"]
+    st.session_state["map"] = sc["map"]
+    st.session_state["side"] = sc["side"]
+    st.session_state["round"] = 8
+    st.session_state["buy"] = sc["buy"]
+    st.session_state["momentum"] = "Any"
+    st.session_state["map_point"] = False
+    st.session_state["started"] = True
+
+
+# Widget defaults live in session state, so scenarios can overwrite them without warnings.
+for k, v in {"mode": "scout", "side": "attacker", "round": 8, "map_point": False, "buy": "Full buy",
+             "momentum": "Any"}.items():
+    st.session_state.setdefault(k, v)
+
+# ------------------------------------------------------------------ sidebar: who and where
 
 c9_ids = set(teams.loc[teams["name"].isin(CLOUD9_TEAM_NAMES), "team_id"])
-# Cloud9's opponents first, the ones with the most data in front (better default for a demo).
-c9_opp_ids = set(df.loc[df["team_id"].isin(c9_ids), "opp_id"])
-c9_opp = teams[teams["team_id"].isin(c9_opp_ids)].sort_values("series", ascending=False)["team_id"].tolist()
-ordered = c9_opp + [t for t in teams.sort_values("last_date", ascending=False)["team_id"] if t not in c9_opp]
+c9_opp = teams[teams["team_id"].isin(src.cloud9_opponents())].sort_values("series", ascending=False)["team_id"].tolist()
+ordered = c9_opp + [x for x in teams.sort_values("last_date", ascending=False)["team_id"] if x not in c9_opp]
 label_of = {r.team_id: f"{r.name}  ·  {r.series} {t(lang, 'series')}" for r in teams.itertuples()}
 
-mode = st.sidebar.segmented_control(t(lang, "mode"), ["scout", "self"], default="scout", key="mode",
+mode = st.sidebar.segmented_control(t(lang, "mode"), ["scout", "self"], key="mode",
                                     format_func=lambda k: t(lang, "mode_" + k)) or "scout"
 self_scout = mode == "self"
-if self_scout:
-    options = [x for x in ordered if x in c9_ids]
-    help_text = t(lang, "help_self")
-else:
-    options = [x for x in ordered if x not in c9_ids]
-    help_text = t(lang, "help_scout")
-team_id = st.sidebar.selectbox(t(lang, "team"), options, format_func=lambda x: label_of.get(x, x), help=help_text)
-team_name = teams.set_index("team_id").loc[team_id, "name"]
-team_rows = df[df["team_id"] == team_id]
+options = [x for x in ordered if (x in c9_ids) == self_scout]
+if st.session_state.get("team") not in options:
+    st.session_state.pop("team", None)
+team_id = st.sidebar.selectbox(t(lang, "team"), options, format_func=lambda x: label_of.get(x, x), key="team",
+                               help=t(lang, "help_self" if self_scout else "help_scout"))
+team_name = name_of[team_id]
 
-map_counts = team_rows.groupby("map")["game_id"].nunique().sort_values(ascending=False)
-mp = st.sidebar.selectbox(t(lang, "map"), map_counts.index.tolist(),
+map_counts = src.team_maps(team_id)
+if st.session_state.get("map") not in map_counts.index:
+    st.session_state.pop("map", None)
+mp = st.sidebar.selectbox(t(lang, "map"), map_counts.index.tolist(), key="map",
                           format_func=lambda x: f"{x.title()}  ·  {map_counts[x]} {t(lang, 'maps_played')}")
 info = maps.get(mp)
 
-last_day = pd.to_datetime(team_rows["date"].max())
-first_day = pd.to_datetime(team_rows["date"].min())
-default_since = max(first_day, last_day - pd.Timedelta(days=180))
-since = st.sidebar.date_input(t(lang, "since"), value=default_since.date(), min_value=first_day.date(),
-                              max_value=last_day.date(), help=t(lang, "since_help"))
-since_s = since.isoformat()
-window_rows = team_rows[(team_rows["map"] == mp) & (team_rows["date"] >= since_s)]
+win0 = src.window(team_id, mp)
+if src.demo:
+    since_s = win0["default_since"]
+    st.sidebar.caption(t(lang, "since_fixed", d=since_s))
+else:
+    since = st.sidebar.date_input(t(lang, "since"), value=pd.to_datetime(win0["default_since"]).date(),
+                                  min_value=pd.to_datetime(win0["first"]).date(),
+                                  max_value=pd.to_datetime(win0["last"]).date(), help=t(lang, "since_help"))
+    since_s = since.isoformat()
+win = src.window(team_id, mp, since_s)
 art = st.sidebar.toggle(t(lang, "art"), value=True, help=t(lang, "art_help"))
 
 with st.sidebar.expander(t(lang, "data")):
-    binfo = json.loads(BUILD_INFO_FILE.read_text()) if BUILD_INFO_FILE.exists() else {}
-    st.caption(t(lang, "data_caption", series=binfo.get("series_with_rounds", "?"), rounds=binfo.get("team_rounds", 0),
-                 teams=binfo.get("teams", "?"), casts=len(ut)))
-
-st.sidebar.caption(RIOT_NOTICE)
+    if src.demo:
+        st.caption(t(lang, "demo_note", n=len(teams)))
+    else:
+        binfo = json.loads(BUILD_INFO_FILE.read_text()) if BUILD_INFO_FILE.exists() else {}
+        st.caption(t(lang, "data_caption", series=binfo.get("series_with_rounds", "?"),
+                     rounds=binfo.get("team_rounds", 0), teams=binfo.get("teams", "?"), casts=len(src.ut)))
+st.sidebar.markdown(f"<div class='legal'>{RIOT_NOTICE}</div>", unsafe_allow_html=True)
 
 # ------------------------------------------------------------------ hero
 
-games = window_rows.sort_values("round").groupby("game_id").tail(1)
-map_wins = int(games["won"].sum())
-chips = [t(lang, "chip_maps", n=len(games)), t(lang, "chip_record", w=map_wins, l=len(games) - map_wins),
-         t(lang, "chip_rounds", n=len(window_rows)), t(lang, "chip_last", d=last_day.date())]
+chips = [t(lang, "chip_maps", n=win["maps"]), t(lang, "chip_record", w=win["wins"], l=win["maps"] - win["wins"]),
+         t(lang, "chip_rounds", n=win["rounds"]), t(lang, "chip_last", d=win["last"])]
 st.markdown(ui.hero(team_name, mp.title(), info, chips, t(lang, "kick_self" if self_scout else "kick_scout"), art=art),
             unsafe_allow_html=True)
 
-tab_card, tab_map, tab_replay, tab_util, tab_matrix, tab_trust = st.tabs(
-    [t(lang, k) for k in ("tab_card", "tab_map", "tab_replay", "tab_util", "tab_matrix", "tab_trust")])
+# ------------------------------------------------------------------ start here
+
+if scenarios:
+    with st.expander(t(lang, "start_title"), expanded=not st.session_state.get("started")):
+        st.markdown(t(lang, "start_steps"))
+        cols = st.columns(len(scenarios))
+        for col, sc in zip(cols, scenarios):
+            if sc["team_id"] not in name_of:
+                continue
+            key = "scenario_self" if sc["mode"] == "self" else f"scenario_scout_{sc['side']}"
+            col.button(t(lang, key, team=sc["team"], map=sc["map"].title()), on_click=apply_scenario, args=(sc,),
+                       width="stretch", key=f"sc_{sc['team_id']}_{sc['map']}")
+
+tab_card, tab_map, tab_util, tab_matrix, tab_trust = st.tabs(
+    [t(lang, k) for k in ("tab_card", "tab_map", "tab_util", "tab_matrix", "tab_trust")])
 
 
 def trust_chip(kind: str) -> tuple[str, str]:
@@ -145,57 +215,63 @@ def trust_chip(kind: str) -> tuple[str, str]:
     key = trust_key(c)
     cls = {"holds": "good", "partly": "mid", "rarely": "bad"}.get(key, "")
     tip = t(lang, "repeats", c=c) if c is not None else ""
-    return f"<span class='chip {cls}'>{t(lang, 'next_match', l=trust_label(c, lang))}{tip}</span>", key
+    return f"<span class='chip {cls}'>{trust_label(c, lang)}{tip}</span>", key
 
 
-def conf_chip(conf: str) -> str:
+def conf_chip(conf: str, n: int) -> str:
     cls = {"High": "good", "Medium": "mid", "Low": "bad"}[conf]
-    return f"<span class='chip {cls}'>{t(lang, 'sample', c=t(lang, 'conf_' + conf))}</span>"
+    return f"<span class='chip {cls}'>{t(lang, 'sample', c=t(lang, 'conf_' + conf), n=n)}</span>"
 
 
 # ------------------------------------------------------------------ Timeout card
 
 with tab_card:
-    c1, c2, c3, c4, c5, c6 = st.columns([1.15, .8, .8, .8, 1.2, 1.4])
-    side = c1.segmented_control(t(lang, "they_are_on"), ["attacker", "defender"], default="attacker", key="side",
+    c1, c2, c3, c4, c5 = st.columns([1.2, .8, 1.3, 1.5, 1])
+    side = c1.segmented_control(t(lang, "they_are_on"), ["attacker", "defender"], key="side",
                                 format_func=lambda k: t(lang, "attack" if k == "attacker" else "defense")) or "attacker"
-    rnd = c2.number_input(t(lang, "round"), 1, 40, 8)
-    their_score = c3.number_input(f"{team_name[:14]}", 0, 30, 3)
-    our_score = c4.number_input(t(lang, "us"), 0, 30, 4)
+    rnd = c2.number_input(t(lang, "round"), min_value=1, max_value=40, key="round")
     if rnd in (1, 13):
         buy, momentum = "Pistol", "Half start"
-        c5.markdown(f"**{t(lang, 'pistol_round')}**")
-        c6.markdown(f"**{t(lang, 'half_start')}**")
+        c3.markdown(f"**{t(lang, 'pistol_round')}**")
+        c4.markdown(f"**{t(lang, 'half_start')}**")
     else:
-        buy = c5.selectbox(t(lang, "their_buy"), [b for b in BUY_ORDER if b != "Pistol"] + ["Any"], index=3,
-                           help=t(lang, "buy_help"), format_func=lambda v: val(lang, v))
+        buy_opts = [b for b in BUY_ORDER if b != "Pistol"] + ["Any"]
+        if st.session_state.get("buy") not in buy_opts:
+            st.session_state["buy"] = "Full buy"
+        buy = c3.selectbox(t(lang, "their_buy"), buy_opts, key="buy", help=t(lang, "buy_help"),
+                           format_func=lambda v: val(lang, v))
         buy = None if buy == "Any" else buy
-        momentum = c6.selectbox(t(lang, "their_last"), [x for x in MOMENTUM_ORDER if x != "Half start"] + ["Any"],
-                                index=4, format_func=lambda v: val(lang, v))
+        mom_opts = [x for x in MOMENTUM_ORDER if x != "Half start"] + ["Any"]
+        if st.session_state.get("momentum") not in mom_opts:
+            st.session_state["momentum"] = "Any"
+        momentum = c4.selectbox(t(lang, "their_last"), mom_opts, key="momentum", format_func=lambda v: val(lang, v))
         momentum = None if momentum == "Any" else momentum
-    pressure = "Overtime" if rnd > 24 else ("Map point" if 12 in (their_score, our_score) else None)
+    c5.markdown("<div style='height:1.9rem'></div>", unsafe_allow_html=True)
+    map_point = c5.toggle(t(lang, "map_point"), key="map_point", help=t(lang, "map_point_help"))
+    pressure = "Overtime" if rnd > 24 else ("Map point" if map_point else None)
 
     s = Situation(team_id, mp, side, buy=buy, momentum=momentum, pressure=pressure, since=since_s)
-    m = match_situation(df, s)
-    tp, lp = profile(m.team, side), profile(m.league, side)
+    card = src.card(s)
+    tp, lp, eff = card["tp"], card["lp"], card["situation"]
+    sit_label = eff.label(lang)
 
     if not tp.get("n"):
         st.warning(t(lang, "no_rounds"))
     else:
-        sit_label = m.situation.label(lang)
-        if m.widened:
-            st.info(t(lang, "widened", what=", ".join(val(lang, w) for w in m.widened), n=tp["n"], label=sit_label))
+        if card["widened"]:
+            st.info(t(lang, "widened", what=", ".join(val(lang, w) for w in card["widened"]), n=tp["n"],
+                      label=sit_label))
         else:
             st.caption(t(lang, "matching", n=tp["n"], label=sit_label, ln=lp.get("n", 0)))
 
-        holder = next(iter(tp.get("op_holders", {})), "")
+        holder = next(iter(tp.get("op_holders") or {}), "")
         if side == "attacker":
-            split = " ".join(f"{k}{round(100 * v)}" for k, v in sorted(tp.get("site_share", {}).items()))
+            split = " ".join(f"{k}{round(100 * v)}" for k, v in sorted((tp.get("site_share") or {}).items()))
             last_tile = ui.tile(t(lang, "t_plant"), split or "–",
                                 sub=t(lang, "t_plant_sub", p=pct(tp.get("plant_rate", float("nan"))),
                                       t=tp.get("plant_time", float("nan"))), delay=.24, lang=lang)
         else:
-            rt_ = tp.get("retake_win", {})
+            rt_ = tp.get("retake_win") or {}
             weak = min(rt_.items(), key=lambda kv: kv[1][0] / kv[1][1]) if rt_ else None
             last_tile = ui.tile(t(lang, "t_retake"), f"{weak[0]} {weak[1][0]}/{weak[1][1]}" if weak else "–",
                                 sub=t(lang, "t_retake_sub"), delay=.24, lang=lang)
@@ -204,18 +280,20 @@ with tab_card:
             ui.tile(t(lang, "t_op"), pct(tp["op_rate"]), tp["op_rate"], lp.get("op_rate"),
                     sub=t(lang, "t_holder", h=holder) if holder else t(lang, "t_noholder"), delay=.08, lang=lang),
             ui.tile(t(lang, "t_fk"), pct(tp["fk_won"]), tp["fk_won"], lp.get("fk_won"),
-                    sub=t(lang, "t_fk_sub", t=tp.get("fk_time", 0)), delay=.16, lang=lang),
+                    sub=t(lang, "t_fk_sub", t=tp.get("fk_time") or 0), delay=.16, lang=lang),
             last_tile,
         ]), unsafe_allow_html=True)
 
-        reads = rank_reads(build_reads(m, ut), carry)
+        reads = rank_reads(card["reads"], carry)
         st.markdown(ui.section(t(lang, "the_read")), unsafe_allow_html=True)
+        with st.expander(t(lang, "how_to_read")):
+            st.markdown(t(lang, "how_to_read_body"))
         if not reads:
             st.success(t(lang, "nothing"))
         for i, rd in enumerate(reads[:4], 1):
             chip, key = trust_chip(rd.kind)
             h, e, c = rd.text(lang)
-            st.markdown(ui.read_card(i, rd.kind, h, e, c, conf_chip(rd.confidence) + chip, key, lang=lang),
+            st.markdown(ui.read_card(i, rd.kind, h, e, c, conf_chip(rd.confidence, rd.n) + chip, key, lang=lang),
                         unsafe_allow_html=True)
         if len(reads) > 4:
             with st.expander(t(lang, "more_reads", n=len(reads) - 4)):
@@ -226,77 +304,64 @@ with tab_card:
         stats = [(t(lang, "t_win"), pct(tp["win"])),
                  ("Operator", pct(tp["op_rate"]) + (f" ({holder})" if holder else "")),
                  (t(lang, "t_fk"), pct(tp["fk_won"])), (t(lang, "r_rounds"), str(tp["n"]))]
-        card = timeout_card_html(team_name, sit_label, tp["n"], [val(lang, w) for w in m.widened], stats, reads[:4],
-                                 carry, lang=lang)
-        st.download_button(t(lang, "download"), card, file_name=f"timeout-card-{team_name}-{mp}.html",
+        html_card = timeout_card_html(team_name, sit_label, tp["n"], [val(lang, w) for w in card["widened"]], stats,
+                                      reads[:4], carry, lang=lang)
+        st.download_button(t(lang, "download"), html_card, file_name=f"timeout-card-{team_name}-{mp}.html",
                            mime="text/html")
 
-# Rounds and opening utility for the situation on the card, shared by the map tabs.
-sit_rows = m.team if tp.get("n") else m.team.iloc[0:0]
-sit_keys = sit_rows[["series_id", "game_id", "round", "team_id"]]
-sit_casts = ut.merge(sit_keys, on=["series_id", "game_id", "round", "team_id"])
-
-# ------------------------------------------------------------------ Tactical map
+# ------------------------------------------------------------------ Tactical map (+ replay)
 
 with tab_map:
-    st.caption(t(lang, "map_caption"))
-    a, b, c, d = st.columns([2.2, 1, 1, 1])
-    heat_keys = {"Opening duels": "heat_duels", "Opening utility": "heat_util", "Plants": "heat_plants",
-                 "Off": "heat_off"}
-    heat = a.segmented_control(t(lang, "heat_layer"), list(heat_keys), default="Opening duels", key="heat",
-                               format_func=lambda k: t(lang, heat_keys[k]))
-    show_routes = b.toggle(t(lang, "routes"), value=True)
-    show_points = c.toggle(t(lang, "duels_plants"), value=True)
-    labels = d.toggle(t(lang, "callouts"), value=not art)
     if not tp.get("n"):
         st.warning(t(lang, "no_situation"))
     else:
-        rt = routes(sit_rows, ut)
-        left, right = st.columns([3.2, 1])
-        with left:
-            st.plotly_chart(tactical_map(sit_rows, sit_casts, rt, info, side, f"{team_name} · {sit_label}",
-                                         heat or "Off", show_routes, show_points, labels, art, lang=lang),
-                            width="stretch", config={"scrollZoom": True, "displaylogo": False})
-        with right:
-            st.markdown(ui.section(t(lang, "top_routes")), unsafe_allow_html=True)
-            if rt.empty:
-                st.caption(t(lang, "few_moves"))
-            for rr in rt.head(8).to_dict("records"):
-                st.markdown(f"**{rr['from']} › {rr['to']}**  \n"
-                            + t(lang, "route_line", r=rr["rounds"], s=rr["share"], t=rr["t"]))
-            st.markdown(ui.section(t(lang, "opening_duels")), unsafe_allow_html=True)
-            zones = sit_rows.loc[sit_rows["fk_known"], "fk_zone"].value_counts().head(6)
-            league_z = m.league.loc[m.league["fk_known"], "fk_zone"].value_counts(normalize=True)
-            for z, k in zones.items():
-                st.markdown(f"**{z}**  \n" + t(lang, "duel_line", k=k, s=k / zones.sum(), l=league_z.get(z, 0)))
-
-# ------------------------------------------------------------------ Round replay
-
-with tab_replay:
-    st.caption(t(lang, "replay_caption"))
-    if tp.get("n"):
-        st.markdown(ui.section(f"{team_name} · {sit_label}"), unsafe_allow_html=True)
-        st.plotly_chart(round_timeline(sit_rows, sit_casts, info, "", art=art, lang=lang),
-                        width="stretch", config={"displaylogo": False})
+        layers = src.layers(eff, card)
+        a, b, c, d, e = st.columns([1.1, 2.3, 1, 1, 1])
+        view = a.segmented_control(t(lang, "view"), ["map", "replay"], default="map", key="view",
+                                   format_func=lambda k: t(lang, "view_" + k)) or "map"
+        if view == "replay":
+            st.caption(t(lang, "replay_caption"))
+            st.markdown(ui.section(f"{team_name} · {sit_label}"), unsafe_allow_html=True)
+            st.plotly_chart(round_timeline(layers["replay"], info, art=art, lang=lang), width="stretch",
+                            config={"displaylogo": False})
+        else:
+            st.caption(t(lang, "map_caption"))
+            heat_keys = {"duel": "heat_duels", "util": "heat_util", "plant": "heat_plants", "off": "heat_off"}
+            heat = b.segmented_control(t(lang, "heat_layer"), list(heat_keys), default="duel", key="heat",
+                                       format_func=lambda k: t(lang, heat_keys[k])) or "off"
+            show_routes = c.toggle(t(lang, "routes"), value=True)
+            show_points = d.toggle(t(lang, "duels_plants"), value=True, disabled=layers["points"] is None)
+            labels = e.toggle(t(lang, "callouts"), value=not art)
+            left, right = st.columns([3.2, 1])
+            with left:
+                fig = tactical_map(info, f"{team_name} · {sit_label}", side, layers["heat"],
+                                   None if heat == "off" else heat, layers["routes"] if show_routes else None,
+                                   layers["points"] if show_points else None, labels, art, lang=lang)
+                st.plotly_chart(fig, width="stretch", config={"scrollZoom": True, "displaylogo": False})
+            with right:
+                st.markdown(ui.section(t(lang, "top_routes")), unsafe_allow_html=True)
+                rt = layers["routes"]
+                if rt.empty:
+                    st.caption(t(lang, "few_moves"))
+                for rr in rt.head(8).to_dict("records"):
+                    st.markdown(f"**{rr['from']} › {rr['to']}**  \n"
+                                + t(lang, "route_line", r=rr["rounds"], s=rr["share"], t=rr["t"] or 0))
+                st.markdown(ui.section(t(lang, "opening_duels")), unsafe_allow_html=True)
+                for z, k, share, league in layers["zones"]:
+                    st.markdown(f"**{z}**  \n" + t(lang, "duel_line", k=k, s=share, l=league))
 
 # ------------------------------------------------------------------ Opening utility
 
 with tab_util:
     st.caption(t(lang, "util_caption", s=OPENING_UTILITY_SECONDS))
-    usit = Situation(team_id, mp, side, since=since_s)
-    um = match_situation(df, usit)
-    team_u = opening_utility(um.team, ut)
+    team_u = src.utility_table(team_id, mp, side, since_s)
     if team_u.empty:
         st.warning(t(lang, "no_util"))
     else:
-        league_u = opening_utility(um.league, ut)
-        lk = {(r.agent, r.ability, r.zone): r.share for r in league_u.itertuples()}
-        team_u["league"] = [lk.get((r.agent, r.ability, r.zone), 0.0) for r in team_u.itertuples()]
-        team_u["lift"] = team_u["share"] - team_u["league"]
         agents = sorted(team_u["agent"].unique())
         left, right = st.columns([1.6, 2])
         with left:
-            show = team_u[team_u["agent_rounds"] >= 5].sort_values("lift", ascending=False).head(25)
+            show = team_u.head(25)
             st.dataframe(
                 show.assign(agent=show["agent"].str.title(), ability=show["ability"].str.replace("-", " "))
                     [["agent", "ability", "zone", "rounds", "agent_rounds", "share", "league", "lift"]]
@@ -305,14 +370,14 @@ with tab_util:
                                      "agent_rounds": t(lang, "col_of"), "share": t(lang, "col_share"),
                                      "league": t(lang, "col_league"), "lift": t(lang, "col_lift")}),
                 hide_index=True, width="stretch", height=640,
-                column_config={t(lang, c): st.column_config.NumberColumn(format="percent")
-                               for c in ("col_share", "col_league", "col_lift")},
+                column_config={t(lang, k): st.column_config.NumberColumn(format="percent")
+                               for k in ("col_share", "col_league", "col_lift")},
             )
         with right:
             pick = st.multiselect(t(lang, "agents_on_map"), agents, default=agents[:2], format_func=str.title)
-            keys = um.team[["series_id", "game_id", "round", "team_id"]]
-            casts = ut[ut["agent"].isin(pick)].merge(keys, on=["series_id", "game_id", "round", "team_id"])
-            st.plotly_chart(utility_map(casts, info, t(lang, "util_title", label=usit.label(lang)), art=art),
+            usit = Situation(team_id, mp, side, since=since_s)
+            st.plotly_chart(utility_map(team_u[team_u["agent"].isin(pick)], info,
+                                        t(lang, "util_title", label=usit.label(lang)), art=art, lang=lang),
                             width="stretch", config={"scrollZoom": True, "displaylogo": False})
         st.caption(t(lang, "util_note", l=trust_label(carryover_for("utility", carry), lang)))
 
@@ -326,7 +391,7 @@ with tab_matrix:
     split_by = b.segmented_control(t(lang, "split_by"), ["buy", "buy_mom"], default="buy", key="matrix_by",
                                    format_func=lambda k: t(lang, "by_" + k))
     by = ("buy", "momentum") if split_by == "buy_mom" else ("buy",)
-    mx = situation_matrix(df, team_id, mp, mside, since_s, by=by)
+    mx = src.matrix(team_id, mp, mside, since_s, by)
     if mx.empty:
         st.warning(t(lang, "not_enough"))
     else:

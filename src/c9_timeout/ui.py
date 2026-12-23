@@ -72,6 +72,7 @@ button[role="tab"][aria-selected="true"] p{color:var(--c9)}
 .read .ct b{color:var(--gold);font-family:'Rajdhani';letter-spacing:.1em;margin-right:6px}
 .chip{display:inline-block;border-radius:999px;padding:2px 10px;margin:8px 6px 0 0;font-size:.76rem;background:#1f2b40;color:#cfd8e6}
 .chip.good{background:#0f3b2c;color:#7ff0bf}.chip.mid{background:#3d3412;color:#ffd77a}.chip.bad{background:#3d1520;color:#ff9fb2}
+.legal{font-size:.68rem;line-height:1.35;color:#6b788c;margin-top:1rem}
 .brand{font-family:'Rajdhani';font-weight:700;font-size:1.6rem;letter-spacing:.06em}.brand span{color:var(--c9)}
 .section{font-family:'Rajdhani';font-weight:700;font-size:1.35rem;text-transform:uppercase;letter-spacing:.12em;
   margin:1rem 0 .2rem;display:flex;align-items:center;gap:10px}

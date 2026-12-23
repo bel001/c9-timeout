@@ -31,3 +31,11 @@ def test_values_and_format():
     assert val("en", "Full buy") == "Full buy"
     assert t("es", "chip_maps", n=3) == "3 mapas en el periodo"
     assert read_text("es", "op_yes", dict(holder="x", k=1, n=2, share="50%", base="10%", zone="", died=""))[2].endswith(".")
+
+
+def test_utility_counter_depends_on_ability_role():
+    base = dict(agent="Omen", ability="dark cover", zone="A Main", k=5, n=8, share="62%", base="20%", secs=40)
+    smoke = read_text("en", "utility", base | {"ability_id": "dark-cover"})[2]
+    recon = read_text("en", "utility", base | {"ability_id": "recon-bolt"})[2]
+    assert "smoke" in smoke.lower() and "info" in recon.lower() and smoke != recon
+    assert "humo" in read_text("es", "utility", base | {"ability_id": "dark-cover"})[2]

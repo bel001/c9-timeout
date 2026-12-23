@@ -21,6 +21,47 @@ VALUES = {
 }
 
 UI = {
+    # onboarding, demo, login
+    "start_title": ("Start here", "Empieza aquí"),
+    "start_steps": ("**1.** Pick the opponent and the map on the left.  **2.** Set the round situation you see at the "
+                    "timeout.  **3.** Read the top cards: what they usually do, how to counter it, and whether that "
+                    "habit tends to repeat next match. Or try a ready-made case:",
+                    "**1.** Elige el rival y el mapa a la izquierda.  **2.** Indica la situación de la ronda que ves "
+                    "en el timeout.  **3.** Lee las primeras tarjetas: qué suelen hacer, cómo responder y si ese "
+                    "hábito suele repetirse el siguiente partido. O prueba un caso listo:"),
+    "scenario_scout_attacker": ("{team} attacking {map} on a full buy", "{team} atacando en {map} con compra completa"),
+    "scenario_scout_defender": ("{team} defending {map}", "{team} defendiendo en {map}"),
+    "scenario_self": ("Self-scout: {team} on {map}", "Auto-scout: {team} en {map}"),
+    "how_to_read": ("How to read this card", "Cómo leer esta tarjeta"),
+    "how_to_read_body": ("- **Bars:** blue is this team in this situation, grey is every other team in the same "
+                         "situation.\n- **Each card** is a habit that stands out from the league, with the round "
+                         "count behind it and a counter.\n- **Evidence** says how many rounds back it up.\n"
+                         "- **Repeats next match** comes from testing every team's habits against their next series "
+                         "(see *Can I trust this?*).",
+                         "- **Barras:** azul es este equipo en esta situación; gris, el resto de equipos en la misma "
+                         "situación.\n- **Cada tarjeta** es un hábito que destaca frente a la liga, con las rondas que "
+                         "lo respaldan y una respuesta.\n- **Evidencia** indica cuántas rondas lo sostienen.\n"
+                         "- **Se repite el siguiente partido** sale de comprobar los hábitos de cada equipo contra su "
+                         "siguiente serie (ver *¿Puedo confiar en esto?*)."),
+    "map_point": ("Map point", "Punto de mapa"),
+    "map_point_help": ("Either team on 12. Rounds after 24 count as overtime automatically.",
+                       "Algún equipo con 12. Las rondas después de la 24 cuentan como prórroga automáticamente."),
+    "view": ("View", "Vista"),
+    "view_map": ("Map", "Mapa"),
+    "view_replay": ("Replay", "Repetición"),
+    "demo_badge": ("Hosted demo · aggregated data", "Demo online · datos agregados"),
+    "demo_note": ("Hosted demo: precomputed aggregates for {n} teams (no event-level data). The date window is fixed "
+                  "to each team's last 180 days, and map layers follow the buy type only. The full version runs "
+                  "locally on the GRID data (see README).",
+                  "Demo online: agregados precalculados de {n} equipos (sin datos por evento). El periodo es fijo, "
+                  "los últimos 180 días de cada equipo, y las capas del mapa siguen solo el tipo de compra. La versión "
+                  "completa corre en local con los datos de GRID (ver README)."),
+    "password": ("Password", "Contraseña"),
+    "login": ("Enter", "Entrar"),
+    "login_hint": ("This demo is for the hackathon judges. The password is in the submission's testing instructions.",
+                   "Esta demo es para los jueces del hackathon. La contraseña está en las instrucciones de prueba."),
+    "wrong_password": ("Wrong password.", "Contraseña incorrecta."),
+    "since_fixed": ("Window: since {d}", "Periodo: desde {d}"),
     # sidebar
     "tagline": ("What does the opponent do in *this* round situation, and will it still be true next match?",
                 "¿Qué hace el rival en *esta* situación de ronda, y seguirá siendo cierto el próximo partido?"),
@@ -98,11 +139,12 @@ UI = {
     "more_reads": ("{n} more reads", "{n} lecturas más"),
     "counter": ("COUNTER", "RESPUESTA"),
     "counter_word": ("Counter", "Respuesta"),
-    "sample": ("Sample: {c}", "Muestra: {c}"),
-    "next_match": ("Next match: {l}", "Próximo partido: {l}"),
-    "repeats": (" · {c:.0%} of the edge repeats", " · se repite el {c:.0%} de la ventaja"),
+    "sample": ("{c} · {n} rounds", "{c} · {n} rondas"),
+    "next_match": ("{l}", "{l}"),
+    "repeats": (" ({c:.0%} of the edge carries over)", " (se mantiene el {c:.0%} de la ventaja)"),
     "download": ("Download printable card (HTML)", "Descargar tarjeta imprimible (HTML)"),
-    "conf_High": ("High", "Alta"), "conf_Medium": ("Medium", "Media"), "conf_Low": ("Low", "Baja"),
+    "conf_High": ("Strong evidence", "Evidencia sólida"), "conf_Medium": ("Some evidence", "Evidencia media"),
+    "conf_Low": ("Thin evidence", "Poca evidencia"),
     # map tab
     "map_caption": ("Same situation as the Timeout card. Heat shows where things happen most. Routes are the most "
                     "common moves of one player between callouts in the first 40 s, from the time order of their "
@@ -219,7 +261,7 @@ UI = {
                   "Pocas rondas, así que se amplió la situación: {w}."),
     "r_none": ("No habit in this situation stands out from the league. Play your default.",
                "Ningún hábito destaca frente a la liga en esta situación. Juega tu default."),
-    "r_track": ("Sample: {c} · Next-match track record: {t}", "Muestra: {c} · Historial en el siguiente partido: {t}"),
+    "r_track": ("{c} · {t}", "{c} · {t}"),
     "r_footer": ("C9 TIMEOUT · Match data provided by GRID (Sky's The Limit 2026 hackathon license; aggregate output "
                  "only). Rates are team rounds in this situation; league = every other team in the same situation.",
                  "C9 TIMEOUT · Datos de partidos de GRID (licencia del hackathon Sky's The Limit 2026; solo resultados "
@@ -246,10 +288,10 @@ KIND_TAGS = {
 }
 
 TRUST = {
-    "holds": ("Holds up", "Se mantiene"),
-    "partly": ("Partly holds up", "Se mantiene en parte"),
-    "rarely": ("Rarely holds up", "Rara vez se mantiene"),
-    "untested": ("Untested", "Sin probar"),
+    "holds": ("Usually repeats next match", "Suele repetirse el siguiente partido"),
+    "partly": ("Sometimes repeats next match", "A veces se repite el siguiente partido"),
+    "rarely": ("Rarely repeats next match", "Rara vez se repite el siguiente partido"),
+    "untested": ("Not tested yet", "Aún sin probar"),
 }
 
 # (headline, evidence, counter) per read template.
@@ -381,4 +423,9 @@ def read_text(lang: str, template: str, params: dict) -> tuple[str, str, str]:
         p["where"] = READS["op_where"][lang].format(**p) if p.get("zone") else ""
         p["died"] = READS["op_died"][lang].format(**p) if p.get("died") else "."
     h, e, c = READS[template][lang]
+    if template == "utility" and p.get("ability_id"):
+        from .abilities import counter_text
+
+        c = counter_text(lang, p["ability_id"], "", **p)
+        return h.format(**p), e.format(**p), c
     return h.format(**p), e.format(**p), c.format(**p)

@@ -18,7 +18,11 @@ from pathlib import Path
 from typing import Any, Iterator
 
 import orjson
-from compression import zstd
+
+try:
+    from compression import zstd  # Python 3.14+
+except ImportError:  # older Python: same API from the zstandard package
+    import zstandard as zstd
 
 from .config import BUY_ECO_MAX, BUY_FORCE_MAX, BUY_SEMI_MAX
 from .mapdata import MapInfo, site_of, zone_name

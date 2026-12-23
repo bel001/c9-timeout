@@ -249,6 +249,10 @@ def load_backtest() -> dict | None:
     return None
 
 
+def carryover_for_kinds(carryover: dict, min_carry: float) -> set[str]:
+    return {k for k, v in (carryover or {}).items() if (v.get("carryover") or 0) >= min_carry}
+
+
 def trust_key(carryover: float | None) -> str:
     if carryover is None:
         return "untested"

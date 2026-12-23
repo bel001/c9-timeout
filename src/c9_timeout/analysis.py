@@ -427,7 +427,8 @@ def build_reads(
             base = lookup.get((r.agent, r.ability, r.zone), 0.0)
             if r.agent_rounds >= min_n and r.share >= 0.4 and r.share - base >= 0.2:
                 reads.append(Read("utility", "utility", dict(
-                    agent=r.agent.title(), ability=r.ability.replace("-", " "), zone=r.zone, k=int(r.rounds),
+                    agent=r.agent.title(), ability=r.ability.replace("-", " "), ability_id=r.ability, zone=r.zone,
+                    k=int(r.rounds),
                     n=int(r.agent_rounds), share=pct(r.share), base=pct(base), secs=OPENING_SECONDS),
                     int(r.rounds), int(r.agent_rounds), float(r.share), float(base)))
                 if sum(1 for x in reads if x.kind == "utility") >= 3:

@@ -66,9 +66,18 @@ them, so check those early in the map instead of building the game plan on them.
 
 The numbers above come from `cache/backtest.json` after a full build. They are aggregates, not GRID data.
 
+## Try it
+
+**Hosted demo (no install):** see the link and password in the Devpost testing instructions. The demo runs on
+`demo/bundle.json.gz`, an aggregates-only file for 25 teams (Cloud9, Cloud9 GC and the teams with the most data):
+rates, round counts, blurred heat grids and zone-level routes. It contains no event-level data
+(`tests/test_demo.py` and `build_demo.py` check that). Open **Start here** and click one of the three cases.
+
+**Full version (local, all 160 teams, any date window, individual duel and plant markers):** follow the steps below.
+
 ## Run it
 
-Requirements: [uv](https://docs.astral.sh/uv/) (it installs Python 3.14 for you), git, about 3 GB of disk.
+Requirements: [uv](https://docs.astral.sh/uv/) (it installs Python for you; 3.12 or newer), git, about 3 GB of disk.
 
 ```bash
 # 1. Clone this project and the official data side by side
@@ -84,6 +93,8 @@ uv run python build_cache.py
 # 3. Start the app at http://localhost:8501
 uv run streamlit run app.py
 ```
+
+To rebuild the hosted-demo bundle after a full build: `uv run python build_demo.py`.
 
 Options: `--cloud9` builds only the events Cloud9 played in (faster), `--limit 20` is a smoke test,
 `--skip-backtest` skips the trust test. If the data lives elsewhere, set `STL_DATA_DIR`.

@@ -4,13 +4,14 @@ version = "0.1.0"
 description = "Situational VALORANT opponent scouting: what the opponent does in this exact round situation."
 readme = "README.md"
 license = "MIT"
-requires-python = ">=3.14"
+requires-python = ">=3.12"
 dependencies = [
     "orjson>=3.13.0",
     "pandas>=3.1.2",
     "plotly>=7.2.0",
     "pyarrow>=26.0.1",
     "streamlit>=1.69.0",
+    "zstandard>=0.23; python_version < '3.14'",
 ]
 
 [build-system]

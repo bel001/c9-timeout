@@ -74,6 +74,40 @@ Situation matrix, Map, Opening utility, Can I trust this?). Guárdalas en docs/i
 actuales. Revisa que no aparezcan datos crudos de GRID, solo agregados y gráficos.
 ```
 
+### 1.4 Publicar la demo para los jueces (Streamlit Community Cloud, gratis)
+
+La demo usa solo `demo/bundle.json.gz`, que contiene agregados y no datos por evento, así que no necesita los datos
+de GRID en el servidor.
+
+1. Entra en **https://share.streamlit.io** y pulsa **Continue with GitHub** con tu cuenta `bel001`.
+2. Pulsa **Create app** → **Deploy a public app from GitHub**.
+3. Rellena: Repository `bel001/c9-timeout`, Branch `main`, Main file path `app.py`. En App URL elige algo corto,
+   por ejemplo `c9-timeout`.
+4. Abre **Advanced settings**:
+   - **Python version:** 3.12 o superior.
+   - **Secrets:** pega esta línea, con la contraseña que tú elijas:
+     ```toml
+     DEMO_PASSWORD = "elige-una-contraseña"
+     ```
+5. Pulsa **Deploy**. La primera vez tarda unos minutos.
+6. Prueba el enlace en una ventana de incógnito: debe pedir la contraseña y luego abrir la app.
+7. En Devpost, en **Testing instructions**, pon el enlace y la contraseña (en inglés):
+   *"Hosted demo: <link> — password: <password>. Open 'Start here' and click one of the three cases."*
+8. En GitHub, en el ⚙ de **About** del repo, pega el enlace en **Website**.
+
+La demo debe seguir en línea hasta el **3 de febrero de 2027** (fin de la evaluación). Las apps gratuitas de
+Streamlit se duermen si nadie las usa; ábrela tú de vez en cuando durante esas semanas, sobre todo del 27 de enero
+al 3 de febrero.
+
+Si cambias el código del análisis, reconstruye el bundle en tu PC y súbelo:
+```powershell
+uv run python build_cache.py
+uv run python build_demo.py
+git add demo/bundle.json.gz
+git commit -m "Rebuild demo bundle"
+git push
+```
+
 ---
 
 ## Parte 2: en PyCharm + Junie / JetBrains Air (cuando lleguen los códigos)

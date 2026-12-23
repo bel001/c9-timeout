@@ -5,7 +5,7 @@ import math
 import pandas as pd
 
 from c9_timeout.analysis import Situation, build_reads, match_situation, profile, situation_matrix, wilson_low
-from c9_timeout.backtest import trust_label
+from c9_timeout.backtest import trust_key
 from c9_timeout.mapdata import Callout, MapInfo, _label, site_of, zone_name
 from c9_timeout.parse import _streak, buy_class
 
@@ -92,7 +92,7 @@ def test_matrix_has_league_columns():
 def test_wilson_and_trust():
     assert wilson_low(0, 0) == 0
     assert 0 < wilson_low(8, 10) < 0.8
-    assert trust_label(0.5) == "Holds up"
-    assert trust_label(0.2) == "Partly holds up"
-    assert trust_label(0.05) == "Rarely holds up"
-    assert trust_label(None) == "Untested"
+    assert trust_key(0.5) == "holds"
+    assert trust_key(0.2) == "partly"
+    assert trust_key(0.05) == "rarely"
+    assert trust_key(None) == "untested"

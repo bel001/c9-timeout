@@ -6,7 +6,7 @@ Built for the Cloud9 x JetBrains *Sky's The Limit* Hackathon 2026, Category 1: V
 Placement & Operator Profiler. The full GRID build contains 817 VALORANT series with usable rounds,
 81,190 team-rounds and 160 teams across VCT Americas, Masters and Game Changers (2025–2026).
 
-![Timeout Card](docs/img/1-card.png)
+![Timeout card with the round situation, league comparisons and ranked scouting reads](docs/img/1-card.png)
 
 ## The problem
 
@@ -38,7 +38,22 @@ The sidebar's **Map pool** shows games and map win rate in the selected date win
 three games. You can also self-scout Cloud9 and Cloud9 GC, export a printable HTML card, or switch to Spanish
 (`?lang=es`).
 
-![Tactical map](docs/img/2-tactical-map.png)
+![Tactical map with opening-duel heat and routes on the generated Ascent silhouette](docs/img/2-tactical-map.png)
+
+<details>
+<summary>More demo screenshots</summary>
+
+![Start here with ready-made scouting cases](docs/img/0-start-here.png)
+
+![Round replay with the opening utility and duel timeline](docs/img/3-round-replay.png)
+
+![Operator buy rates, holders and first-death impact](docs/img/7-operator.png)
+
+![Opening utility by agent, ability and cast zone](docs/img/4-opening-utility.png)
+
+![Situation matrix comparing team and league rates by buy](docs/img/5-situation-matrix.png)
+
+</details>
 
 ## The finding: which reads hold up
 
@@ -46,7 +61,7 @@ For every team, map and series in the corpus, we flagged the habits the app woul
 days, then checked the team's next series in the same situation. *Carryover* is the share of the edge over the league
 that survived.
 
-![Can I trust this?](docs/img/6-can-i-trust-this-.png)
+![Can I trust this? Chart comparing historical, next-series and league rates](docs/img/6-can-i-trust-this-.png)
 
 | Read type | Flags tested | Last 180 days | Next series | League | Carryover |
 |---|---:|---:|---:|---:|---:|

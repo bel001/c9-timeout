@@ -174,20 +174,24 @@ else:
                                   max_value=pd.to_datetime(win0["last"]).date(), help=t(lang, "since_help"))
     since_s = since.isoformat()
 win = src.window(team_id, mp, since_s)
-st.sidebar.markdown(f"**{t(lang, 'map_pool_title')}**")
 map_pool = src.map_pool(team_id, since_s)
-if map_pool is None:
-    st.sidebar.caption(t(lang, "map_pool_old_bundle"))
-elif not map_pool:
-    st.sidebar.caption(t(lang, "map_pool_empty"))
-else:
-    for entry in map_pool:
-        low_data = f" · {t(lang, 'low_data')}" if entry["games"] < 3 else ""
-        st.sidebar.caption(f"{entry['map'].title()} · {t(lang, 'map_pool_games', n=entry['games'])} · "
-                           f"{t(lang, 'map_pool_win_rate', rate=pct(entry['win_rate']))}{low_data}")
-art = st.sidebar.toggle(t(lang, "art"), value=False, help=t(lang, "art_help"), key="game_map_art")
-if art:
-    st.sidebar.caption(t(lang, "art_notice"))
+with st.sidebar.expander(t(lang, "map_pool_title"), expanded=True):
+    if map_pool is None:
+        st.caption(t(lang, "map_pool_old_bundle"))
+    elif not map_pool:
+        st.caption(t(lang, "map_pool_empty"))
+    else:
+        for entry in map_pool:
+            low_data = f" · ⚠ {t(lang, 'low_data')}" if entry["games"] < 3 else ""
+            filled = round(10 * entry["win_rate"]) if entry["win_rate"] == entry["win_rate"] else 0
+            st.caption(f"{entry['map'].title()} · {t(lang, 'map_pool_games', n=entry['games'])} · "
+                       f"{t(lang, 'map_pool_win_rate', rate=pct(entry['win_rate']))}{low_data}  \n"
+                       f"`{'█' * filled}{'░' * (10 - filled)}`")
+with st.sidebar.expander(t(lang, "advanced")):
+    art = st.toggle(t(lang, "art"), value=False, help=t(lang, "art_help"), key="game_map_art")
+    if art:
+        st.caption(t(lang, "art_notice"))
+    compact = st.toggle(t(lang, "compact_mode"), value=False, help=t(lang, "compact_help"), key="compact")
 if isinstance(src, DemoSource):
     info = src.map_info(mp)
     if art or info is None:
@@ -215,6 +219,8 @@ st.markdown(ui.hero(team_name, mp.title(), info, chips, t(lang, "kick_self" if s
 # ------------------------------------------------------------------ start here
 
 if scenarios:
+    if st.session_state.get("started"):
+        st.button(t(lang, "change_case"), on_click=lambda: st.session_state.update(started=False))
     with st.expander(t(lang, "start_title"), expanded=not st.session_state.get("started")):
         st.markdown(t(lang, "start_steps"))
         cols = st.columns(len(scenarios))
@@ -226,6 +232,13 @@ if scenarios:
                        on_click=apply_scenario, args=(scenario,), width="stretch",
                        key=f"sc_{scenario['team_id']}_{scenario['map']}")
 
+filter_side = t(lang, "attack" if st.session_state.get("side") == "attacker" else "defense")
+st.markdown(
+    f"<span class='chip mid'>{t(lang, 'filter_bar')}</span>"
+    f"<span class='chip'>{team_name}</span><span class='chip'>{mp.title()}</span>"
+    f"<span class='chip'>{filter_side}</span><span class='chip'>{t(lang, 'filter_since', d=since_s)}</span>",
+    unsafe_allow_html=True)
+
 tab_card, tab_map, tab_operator, tab_util, tab_matrix, tab_trust = st.tabs(
     [t(lang, k) for k in ("tab_card", "tab_map", "tab_operator", "tab_util", "tab_matrix", "tab_trust")])
 
@@ -236,6 +249,15 @@ def trust_chip(kind: str) -> tuple[str, str]:
     cls = {"holds": "good", "partly": "mid", "rarely": "bad"}.get(trust_key_name, "")
     tip = t(lang, "repeats", c=carryover_rate) if carryover_rate is not None else ""
     return f"<span class='chip {cls}'>{trust_label(carryover_rate, lang)}{tip}</span>", trust_key_name
+
+
+def delta_pp(value: float | None, league: float | None) -> str:
+    """Team minus league in points, with a symbol so colour is never the only cue."""
+    if value is None or league is None or pd.isna(value) or pd.isna(league):
+        return "–"
+    diff = 100 * (value - league)
+    arrow = "▲" if diff >= 0.5 else "▼" if diff <= -0.5 else "■"
+    return f"{arrow} {abs(diff):.0f} pp"
 
 
 def conf_chip(conf: str, n: int) -> str:
@@ -279,6 +301,7 @@ with tab_card:
 
     if not tp.get("n"):
         st.warning(t(lang, "no_rounds"))
+        st.caption(t(lang, "empty_action"))
     else:
         if card["widened"]:
             st.info(t(lang, "widened", what=", ".join(val(lang, w) for w in card["widened"]), n=tp["n"],
@@ -308,16 +331,17 @@ with tab_card:
 
         reads = rank_reads(card["reads"], carry)
         st.markdown(ui.section(t(lang, "the_read")), unsafe_allow_html=True)
-        with st.expander(t(lang, "how_to_read")):
-            st.markdown(t(lang, "how_to_read_body"))
+        if not compact:
+            with st.expander(t(lang, "how_to_read")):
+                st.markdown(t(lang, "how_to_read_body"))
         if not reads:
             st.success(t(lang, "nothing"))
-        for i, rd in enumerate(reads[:4], 1):
+        for i, rd in enumerate(reads[:3 if compact else 4], 1):
             chip, key = trust_chip(rd.kind)
             h, e, c = rd.text(lang)
             st.markdown(ui.read_card(i, rd.kind, h, e, c, conf_chip(rd.confidence, rd.n) + chip, key, lang=lang),
                         unsafe_allow_html=True)
-        if len(reads) > 4:
+        if len(reads) > 4 and not compact:
             with st.expander(t(lang, "more_reads", n=len(reads) - 4)):
                 for rd in reads[4:]:
                     h, e, c = rd.text(lang)
@@ -330,6 +354,7 @@ with tab_card:
                                       reads[:4], carry, lang=lang)
         st.download_button(t(lang, "download"), html_card, file_name=f"timeout-card-{team_name}-{mp}.html",
                            mime="text/html")
+        st.caption(t(lang, "see_on_map"))
 
 # ------------------------------------------------------------------ Tactical map (+ replay)
 
@@ -349,6 +374,7 @@ with tab_map:
                             config={"displaylogo": False})
         else:
             st.caption(t(lang, "map_caption"))
+            st.caption(t(lang, "map_layers_legend"))
             heat_keys = {"duel": "heat_duels", "util": "heat_util", "plant": "heat_plants", "off": "heat_off"}
             heat = b.segmented_control(t(lang, "heat_layer"), list(heat_keys), default="duel", key="heat",
                                        format_func=lambda heat_option: t(lang, heat_keys[heat_option])) or "off"
@@ -389,17 +415,22 @@ with tab_operator:
         st.markdown(ui.section(t(lang, "operator_buy_section")), unsafe_allow_html=True)
         buy_rows = [{
             t(lang, "operator_buy"): val(lang, row["buy"]),
+            t(lang, "low_sample_flag"): "⚠" if row["rounds"] < 5 else "",
             t(lang, "operator_team_op_rounds"): f'{row["op_rounds"]} / {row["rounds"]}',
             t(lang, "operator_team_rate"): row["rate"],
             t(lang, "operator_league_op_rounds"): f'{row["league_op_rounds"]} / {row["league_rounds"]}',
             t(lang, "operator_league_rate"): row["league_rate"],
+            t(lang, "delta_pp"): delta_pp(row["rate"], row["league_rate"]),
         } for row in operator["buys"]]
         if buy_rows:
             buy_table = pd.DataFrame(buy_rows)
             st.dataframe(buy_table, hide_index=True, width="stretch", column_config={
-                t(lang, "operator_team_rate"): st.column_config.NumberColumn(format="percent"),
-                t(lang, "operator_league_rate"): st.column_config.NumberColumn(format="percent"),
+                t(lang, "operator_team_rate"): st.column_config.ProgressColumn(
+                    format="percent", min_value=0, max_value=1),
+                t(lang, "operator_league_rate"): st.column_config.ProgressColumn(
+                    format="percent", min_value=0, max_value=1),
             })
+            st.caption(t(lang, "low_sample_note", n=5))
 
         st.markdown(ui.section(t(lang, "operator_holders_section")), unsafe_allow_html=True)
         st.caption(t(lang, "operator_share_note"))
@@ -410,7 +441,8 @@ with tab_operator:
                 t(lang, "operator_round_share"): row["share"],
             } for row in operator["holders"]])
             st.dataframe(holder_table, hide_index=True, width="stretch", column_config={
-                t(lang, "operator_round_share"): st.column_config.NumberColumn(format="percent"),
+                t(lang, "operator_round_share"): st.column_config.ProgressColumn(
+                    format="percent", min_value=0, max_value=1),
             })
         else:
             st.caption(t(lang, "operator_no_holders"))
@@ -431,7 +463,8 @@ with tab_operator:
                  t(lang, "operator_team_win_rate"): death["other_win_rate"]},
             ])
             st.dataframe(death_table, hide_index=True, width="stretch", column_config={
-                t(lang, "operator_team_win_rate"): st.column_config.NumberColumn(format="percent"),
+                t(lang, "operator_team_win_rate"): st.column_config.ProgressColumn(
+                    format="percent", min_value=0, max_value=1),
             })
             st.caption(t(lang, "operator_known_note"))
         else:
@@ -481,8 +514,10 @@ with tab_operator:
             if weapon_rows:
                 weapon_table = pd.DataFrame(weapon_rows)
                 st.dataframe(weapon_table, hide_index=True, width="stretch", column_config={
-                    t(lang, "weapon_buy_team_share"): st.column_config.NumberColumn(format="percent"),
-                    t(lang, "weapon_buy_league_share"): st.column_config.NumberColumn(format="percent"),
+                    t(lang, "weapon_buy_team_share"): st.column_config.ProgressColumn(
+                        format="percent", min_value=0, max_value=1),
+                    t(lang, "weapon_buy_league_share"): st.column_config.ProgressColumn(
+                        format="percent", min_value=0, max_value=1),
                 })
             st.dataframe(pd.DataFrame(extra_rows), hide_index=True, width="stretch")
 
@@ -506,8 +541,10 @@ with tab_util:
                                      "agent_rounds": t(lang, "col_of"), "share": t(lang, "col_share"),
                                      "league": t(lang, "col_league"), "lift": t(lang, "col_lift")}),
                 hide_index=True, width="stretch", height=640,
-                column_config={t(lang, k): st.column_config.NumberColumn(format="percent")
-                               for k in ("col_share", "col_league", "col_lift")},
+                column_config={**{t(lang, k): st.column_config.ProgressColumn(
+                                      format="percent", min_value=0, max_value=1)
+                                  for k in ("col_share", "col_league")},
+                               t(lang, "col_lift"): st.column_config.NumberColumn(format="percent")},
             )
         with right:
             pick = st.multiselect(t(lang, "agents_on_map"), agents, default=agents[:2], format_func=str.title)
@@ -538,6 +575,8 @@ with tab_matrix:
         names = {"buy": "m_buy", "momentum": "m_momentum", "Rounds": "m_rounds", "Win %": "m_win",
                  "League win %": "m_lwin", "Op %": "m_op", "League Op %": "m_lop", "First kill %": "m_fk",
                  "Plant %": "m_plant", "Retake win %": "m_retake"}
+        mx["Δ"] = [delta_pp(w, lw) for w, lw in zip(mx["Win %"], mx["League win %"])]
+        names["Δ"] = "delta_pp"
         mx = mx.rename(columns={k: t(lang, v) for k, v in names.items()})
         pct_cols = [c for c in mx.columns if c.endswith("%")]
         st.dataframe(mx, hide_index=True, width="stretch", column_config={

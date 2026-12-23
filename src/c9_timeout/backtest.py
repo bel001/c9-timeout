@@ -41,6 +41,7 @@ FLAG_RULES = {
     "fold": (10, 0.50, 0.10),
     "danger": (8, 0.30, 0.12),
     "utility": (8, 0.40, 0.20),
+    "retake": (5, 0.0, 0.12),
 }
 
 KIND_LABELS = {
@@ -51,6 +52,7 @@ KIND_LABELS = {
     "fold": "Losing after the first death",
     "danger": "Round win rate in the situation",
     "utility": "Opening utility",
+    "retake": "Retake",
 }
 
 
@@ -153,6 +155,7 @@ def _utility_check(rounds: pd.DataFrame, utility: pd.DataFrame) -> dict:
 def carryover_table(df: pd.DataFrame, utility: pd.DataFrame | None = None) -> dict[str, dict]:
     d = df.assign(dt=pd.to_datetime(df["date"]))
     att_planted = d[(d["side"] == "attacker") & d["planted"] & d["plant_site"].ne("")]
+    def_planted = d[(d["side"] == "defender") & d["enemy_planted"] & d["plant_site"].ne("")]
     fk = d[d["fk_known"]]
     out = {
         "site": _check(att_planted, "plant_site", ("buy",), "site"),
@@ -161,6 +164,7 @@ def carryover_table(df: pd.DataFrame, utility: pd.DataFrame | None = None) -> di
         "operator": _check(d.assign(op=d["n_op"] > 0), "op", ("side", "buy"), "operator", {True}),
         "fold": _check(fk[~fk["fk_won"]], "won", ("side",), "fold", {False}),
         "danger": _check(d, "won", ("side", "buy"), "danger"),
+        "retake": _check(def_planted, "won", ("plant_site",), "retake", {False}),
     }
     if utility is not None and not utility.empty:
         out["utility"] = _utility_check(df, utility)

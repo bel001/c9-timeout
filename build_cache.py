@@ -18,15 +18,15 @@ import sys
 import time
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor, as_completed
-from pathlib import Path
 
 import pandas as pd
 
 from c9_timeout.config import (
-    BUILD_INFO_FILE, CACHE_DIR, CALLOUTS_FILE, CLOUD9_TEAM_NAMES, DATA_DIR, ROUNDS_FILE, UTILITY_FILE,
+    BUILD_INFO_FILE, CACHE_DIR, CALLOUTS_FILE, CLOUD9_TEAM_NAMES, DATA_DIR, MAP_SHAPES_FILE, ROUNDS_FILE, UTILITY_FILE,
 )
 from c9_timeout.mapdata import download_callouts, load_maps
 from c9_timeout.parse import parse_series
+from c9_timeout.silhouette import build_all_shapes, write_shapes
 
 
 def _load_series_index() -> list[dict]:
@@ -110,6 +110,7 @@ def main() -> None:
     ut = pd.DataFrame(utility)
     df.to_parquet(ROUNDS_FILE, index=False)
     ut.to_parquet(UTILITY_FILE, index=False)
+    write_shapes(MAP_SHAPES_FILE, build_all_shapes(df, ut, load_maps(str(CALLOUTS_FILE))))
     info = {
         "series": len(series),
         "series_with_rounds": int(df["series_id"].nunique()) if len(df) else 0,

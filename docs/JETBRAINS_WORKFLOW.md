@@ -1,32 +1,31 @@
 # JetBrains tools and AI workflow
 
-> **TODO (fill in honestly before submitting).** Describe only what really happened. Replace every `TODO`
-> with real details and screenshots from your own PyCharm sessions.
-
 ## How the project was built
 
-- **Phase 1: first version with an AI coding agent (Kiro).** Data exploration, the GRID parser, the round table,
-  the walk-forward carryover test and the first Streamlit app.
-- **Phase 2: PyCharm + Junie / JetBrains Air.** TODO: what you did in PyCharm (for example the tasks in
-  `PROMPTS.md`, part 2), with dates.
+- **Before the JetBrains licenses arrived:** The first version was built with Kiro. The initial Git history
+  contains the GRID parser, walk-forward backtest and Streamlit app before the Junie-marked work.
+- **JetBrains phase:** PyCharm Pro provided project settings in `.idea/`, shared launch configurations in `.run/`,
+  and Python inspections. I gave Junie repository tasks in JetBrains Air, with rules in `.junie/guidelines.md`.
 
 ## Tools used
 
 | Tool | What for |
 |---|---|
-| PyCharm | TODO: run configurations (`.run/`), debugger on `parse.py`, test runner for `tests/`, inspections |
-| Junie / JetBrains Air | TODO: which tasks you gave the agent, what it got right, what you had to correct |
+| PyCharm Pro | `TIMEOUT app` launches Streamlit; `Build cache` runs `build_cache.py`. The Python inspection pass checked source and entry points. |
+| JetBrains Air | Provided the workspace for the requests and follow-up requirements. |
+| Junie | Edited the app, source adapters, demo builder, tests and docs. The feature and verification notes are in [AI Showcase](../AI_SHOWCASE.md). |
+
+To reproduce the validation, select the project's `uv` virtual environment as the PyCharm interpreter and run
+`uv run pytest -q`. To identify the Junie phase in the history, look for commit subjects ending in
+`(built with Junie in JetBrains Air)`.
 
 ## Screenshots
 
-TODO: add `docs/img/jetbrains-*.png` and reference them here:
-
-- PyCharm with the project open and the `TIMEOUT app` run configuration running
-- The debugger stopped inside `parse_series` on a real event
-- Junie / Air working on a task, and the diff review before accepting it
-- The pytest run passing inside PyCharm
+The repository has app screenshots in `docs/img/`. It does not yet contain screenshots of the JetBrains workflow.
 
 ## What I learned
 
-TODO: 3–5 honest points. For example: where the agent saved time, where you had to review its output carefully
-(the data license rules, the walk-forward test leaking future data), and what you would do differently.
+1. Name the denominator in the task; a share of Op rounds is not a share of players.
+2. Put reversals into a small regression feed. A final row count alone doesn't tell you which kill survived.
+3. A demo needs its own acceptance check. Passing live-source tests doesn't prove the demo contains the aggregates.
+4. Write the publication boundary down: keep licensed rows local, inspect staged paths, and validate the bundle before shipping it.

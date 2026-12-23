@@ -128,6 +128,126 @@ def profile(rows: pd.DataFrame, side: str) -> dict:
     return out
 
 
+def operator_profile(rows: pd.DataFrame, league_rows: pd.DataFrame) -> dict:
+    """Aggregate Operator usage, holder shares, opening deaths and holder opening-duel zones."""
+    if rows.empty:
+        return {"rounds": 0, "op_rounds": 0, "buys": [], "holders": [],
+                "death": {"known_rounds": 0, "first_rounds": 0, "first_rate": None,
+                          "first_wins": 0, "first_win_rate": None, "other_rounds": 0,
+                          "other_wins": 0, "other_win_rate": None}, "zones": []}
+
+    from .config import BUY_ORDER
+
+    op_mask = rows["n_op"].fillna(0) > 0
+    op_rows = rows[op_mask]
+    buy_values = rows["buy"].dropna().unique().tolist()
+    buy_order = {buy: i for i, buy in enumerate(BUY_ORDER)}
+    buys = []
+    for buy in sorted(buy_values, key=lambda buy_value: (buy_order.get(buy_value, len(buy_order)), str(buy_value))):
+        team_buy = rows[rows["buy"] == buy]
+        league_buy = league_rows[league_rows["buy"] == buy] if not league_rows.empty else league_rows
+        team_op = int((team_buy["n_op"].fillna(0) > 0).sum())
+        league_op = int((league_buy["n_op"].fillna(0) > 0).sum()) if len(league_buy) else 0
+        buys.append({"buy": buy, "rounds": len(team_buy), "op_rounds": team_op,
+                     "rate": team_op / len(team_buy) if len(team_buy) else None,
+                     "league_rounds": len(league_buy), "league_op_rounds": league_op,
+                     "league_rate": league_op / len(league_buy) if len(league_buy) else None})
+
+    holder_rounds: dict[str, int] = {}
+    holders_by_round: list[set[str]] = []
+    for value in op_rows["op_holder"].fillna(""):
+        names = {name.strip() for name in str(value).split(",") if name.strip()}
+        holders_by_round.append(names)
+        for name in names:
+            holder_rounds[name] = holder_rounds.get(name, 0) + 1
+    holders = [{"player": player, "rounds": count, "share": count / len(op_rows)}
+               for player, count in sorted(holder_rounds.items(), key=lambda item: (-item[1], item[0]))]
+
+    known_op = op_rows[op_rows["fk_known"].fillna(False).astype(bool)]
+    first = known_op[known_op["op_died_first"].fillna(False).astype(bool)]
+    other = known_op[~known_op["op_died_first"].fillna(False).astype(bool)]
+    death = {
+        "known_rounds": len(known_op), "first_rounds": len(first),
+        "first_rate": len(first) / len(known_op) if len(known_op) else None,
+        "first_wins": int(first["won"].fillna(False).sum()),
+        "first_win_rate": float(first["won"].mean()) if len(first) else None,
+        "other_rounds": len(other), "other_wins": int(other["won"].fillna(False).sum()),
+        "other_win_rate": float(other["won"].mean()) if len(other) else None,
+    }
+
+    zone_results: dict[str, list[int]] = {}
+    for row, holders_this_round in zip(op_rows.itertuples(), holders_by_round):
+        zone = row.fk_zone
+        player = row.fk_player
+        if (pd.isna(row.fk_known) or not bool(row.fk_known) or pd.isna(zone) or not str(zone).strip()
+                or pd.isna(player) or str(player) not in holders_this_round):
+            continue
+        counts = zone_results.setdefault(str(zone).strip(), [0, 0, 0])
+        counts[0] += 1
+        if bool(row.fk_won):
+            counts[1] += 1
+        else:
+            counts[2] += 1
+    zones = [{"zone": zone, "rounds": counts[0], "won": counts[1], "lost": counts[2]}
+             for zone, counts in sorted(zone_results.items(), key=lambda item: (-item[1][0], item[0]))]
+
+    return {"rounds": len(rows), "op_rounds": len(op_rows), "buys": buys, "holders": holders,
+            "death": death, "zones": zones}
+
+
+def weapon_buy_profile(rows: pd.DataFrame, league_rows: pd.DataFrame) -> dict | None:
+    """Compare primary-weapon player shares and multi-sniper/shotgun rounds by buy type."""
+    if "primary_weapons" not in rows:
+        return None
+
+    from .config import BUY_ORDER
+
+    sniper_weapons = {"operator", "outlaw", "marshal"}
+    shotgun_weapons = {"judge", "bucky"}
+
+    def summarize(group: pd.DataFrame) -> tuple[dict[str, int], int, int, int]:
+        counts: dict[str, int] = {}
+        sniper_rounds = shotgun_rounds = player_count = 0
+        for weapon_value in group["primary_weapons"].fillna(""):
+            round_weapons = [weapon.strip().casefold() for weapon in str(weapon_value).split(",") if weapon.strip()]
+            player_count += len(round_weapons)
+            for weapon in round_weapons:
+                counts[weapon] = counts.get(weapon, 0) + 1
+            sniper_rounds += sum(weapon in sniper_weapons for weapon in round_weapons) >= 2
+            shotgun_rounds += any(weapon in shotgun_weapons for weapon in round_weapons)
+        return counts, player_count, sniper_rounds, shotgun_rounds
+
+    buy_order = {buy: i for i, buy in enumerate(BUY_ORDER)}
+    buys = []
+    buy_values = rows["buy"].dropna().unique().tolist()
+    for buy in sorted(buy_values, key=lambda buy_value: (buy_order.get(buy_value, len(buy_order)), str(buy_value))):
+        team_buy = rows[rows["buy"] == buy]
+        league_buy = league_rows[league_rows["buy"] == buy] if not league_rows.empty else league_rows
+        team_counts, team_player_count, team_snipers, team_shotguns = summarize(team_buy)
+        if "primary_weapons" in league_buy:
+            league_counts, league_player_count, league_snipers, league_shotguns = summarize(league_buy)
+        else:
+            league_counts, league_player_count, league_snipers, league_shotguns = {}, 0, 0, 0
+        weapon_rows = [{
+            "weapon": weapon, "players": count, "share": count / team_player_count if team_player_count else None,
+            "league_players": league_counts.get(weapon, 0),
+            "league_share": league_counts.get(weapon, 0) / league_player_count if league_player_count else None,
+        } for weapon, count in sorted(team_counts.items(), key=lambda item: (-item[1], item[0]))[:5]]
+        buys.append({
+            "buy": buy, "rounds": len(team_buy), "league_rounds": len(league_buy),
+            "players": team_player_count, "league_players": league_player_count, "weapons": weapon_rows,
+            "second_sniper_rounds": team_snipers,
+            "second_sniper_rate": team_snipers / len(team_buy) if len(team_buy) else None,
+            "league_second_sniper_rounds": league_snipers,
+            "league_second_sniper_rate": league_snipers / len(league_buy) if len(league_buy) else None,
+            "shotgun_rounds": team_shotguns,
+            "shotgun_rate": team_shotguns / len(team_buy) if len(team_buy) else None,
+            "league_shotgun_rounds": league_shotguns,
+            "league_shotgun_rate": league_shotguns / len(league_buy) if len(league_buy) else None,
+        })
+    return {"buys": buys}
+
+
 # ---------------------------------------------------------------- situation matrix
 
 
@@ -313,7 +433,7 @@ def _top_holder(holders: dict[str, int]) -> str:
 
 
 # Reads whose kind was not tested directly borrow the closest tested kind.
-TRUST_KIND = {"weak": "danger", "retake": None}
+TRUST_KIND = {"weak": "danger"}
 
 
 def carryover_for(kind: str, carryover: dict | None) -> float | None:
@@ -434,5 +554,5 @@ def build_reads(
                 if sum(1 for x in reads if x.kind == "utility") >= 3:
                     break
 
-    reads.sort(key=lambda r: r.score, reverse=True)
+    reads.sort(key=lambda read: read.score, reverse=True)
     return reads

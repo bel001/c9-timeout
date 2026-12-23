@@ -104,7 +104,7 @@ def _banner_uri(map_name: str, info: MapInfo | None) -> str:
     return f"data:image/{mime};base64," + base64.b64encode(raw).decode()
 
 
-def hero(team: str, map_name: str, info: MapInfo | None, chips: list[str], kicker: str, art: bool = True) -> str:
+def hero(team: str, map_name: str, info: MapInfo | None, chips: list[str], kicker: str, art: bool = False) -> str:
     bg = _banner_uri(map_name, info) if art else ""
     style = f"background-image:url('{bg}')" if bg else "background:linear-gradient(120deg,#0e2a3d,#0b111c)"
     chip_html = "".join(f"<span class='chip'>{esc(c)}</span>" for c in chips)

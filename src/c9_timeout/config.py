@@ -14,6 +14,7 @@ CACHE_DIR = Path(os.environ.get("C9_TIMEOUT_CACHE", PROJECT_DIR / "cache"))
 ROUNDS_FILE = CACHE_DIR / "rounds.parquet"
 UTILITY_FILE = CACHE_DIR / "utility.parquet"
 CALLOUTS_FILE = CACHE_DIR / "map_callouts.json"
+MAP_SHAPES_FILE = CACHE_DIR / "map_shapes.json"
 BACKTEST_FILE = CACHE_DIR / "backtest.json"
 BUILD_INFO_FILE = CACHE_DIR / "build_info.json"
 

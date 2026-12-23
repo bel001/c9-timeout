@@ -1,8 +1,7 @@
 """Plotly figures in a broadcast style.
 
-Maps use the in-game minimap (downloaded from valorant-api.com into the ignored cache) when it is
-available, and fall back to callout labels on a dark board. Positions are converted to the
-minimap frame (0..1, y down), so every layer lines up with the map art.
+Maps default to a silhouette generated from match data. Both the silhouette and optional game art
+use the minimap frame (0..1, y down), so every overlay lines up with either background.
 """
 
 from __future__ import annotations
@@ -47,20 +46,22 @@ def _xy(info: MapInfo | None, xs, ys) -> tuple[list, list]:
     return [p[0] for p in pts], [p[1] for p in pts]
 
 
-def board(info: MapInfo | None, title: str = "", labels: bool = True, art: bool = True, height: int = 720) -> go.Figure:
+def board(info: MapInfo | None, title: str = "", labels: bool = True, art: bool = False, height: int = 720,
+          shape_png: bytes | None = None) -> go.Figure:
     fig = go.Figure()
-    img = _uri(map_image(info)) if (art and info) else None
+    riot_png = map_image(info) if art and info else None
+    img = _uri(riot_png or shape_png)
     if img:
         fig.add_layout_image(dict(source=img, xref="x", yref="y", x=0, y=0, sizex=1, sizey=1,
                                   xanchor="left", yanchor="top", sizing="stretch", opacity=0.92, layer="below"))
-    if labels and info:
+    if info and (labels or not riot_png):
         u, v = _xy(info, [c.x for c in info.callouts], [c.y for c in info.callouts])
         fig.add_trace(go.Scatter(
             x=u, y=v, mode="text", text=[c.name for c in info.callouts], hoverinfo="skip", showlegend=False,
             textfont=dict(size=10, family=FONT, color=[SITE_COLORS.get(c.super_region, "#c8d1e0")
                                                        for c in info.callouts]),
         ))
-    rng = dict(range=[0, 1]) if (info and info.x_mul) else {}
+    rng = dict(range=[0, 1]) if img or (info and info.x_mul) else {}
     fig.update_layout(
         title=dict(text=title, font=dict(size=16, family=FONT, color="#e8eef7"), x=0.01),
         height=height, margin=dict(l=0, r=0, t=40 if title else 0, b=0),
@@ -147,8 +148,8 @@ def add_points(fig: go.Figure, info: MapInfo | None, rows: pd.DataFrame, side: s
 
 def tactical_map(info: MapInfo | None, title: str, side: str, heat: dict, heat_kind: str | None,
                  rt: pd.DataFrame | None, points: pd.DataFrame | None, labels: bool, art: bool,
-                 lang: str = "en") -> go.Figure:
-    fig = board(info, title, labels=labels, art=art)
+                 lang: str = "en", shape_png: bytes | None = None) -> go.Figure:
+    fig = board(info, title, labels=labels, art=art, shape_png=shape_png)
     if heat_kind:
         add_heat_grid(fig, heat.get(heat_kind), heat_kind)
     if rt is not None:
@@ -174,10 +175,10 @@ def _bubbles(info: MapInfo | None, counts: dict[str, int], color: str, name: str
                                   line=dict(width=1.5, color="#0b111c")))
 
 
-def utility_map(table: pd.DataFrame, info: MapInfo | None, title: str, art: bool = True,
-                lang: str = "en") -> go.Figure:
+def utility_map(table: pd.DataFrame, info: MapInfo | None, title: str, art: bool = False,
+                lang: str = "en", shape_png: bytes | None = None) -> go.Figure:
     """Opening utility by agent: one bubble per (ability, cast zone), sized by rounds."""
-    fig = board(info, title, labels=False, art=art)
+    fig = board(info, title, labels=False, art=art, shape_png=shape_png)
     if table is None or table.empty:
         return fig
     for (agent, ability), part in table.groupby(["agent", "ability"]):
@@ -188,9 +189,21 @@ def utility_map(table: pd.DataFrame, info: MapInfo | None, title: str, art: bool
     return fig
 
 
-def round_timeline(replay: list[dict], info: MapInfo | None, art: bool = True, lang: str = "en") -> go.Figure:
+def operator_map(zones: list[dict], info: MapInfo | None, art: bool = False, lang: str = "en",
+                 shape_png: bytes | None = None) -> go.Figure:
+    """Show opening duels involving an Operator holder at their aggregate callout."""
+    fig = board(info, labels=False, art=art, height=520, shape_png=shape_png)
+    for outcome, color, symbol in (("won", WIN, "circle"), ("lost", LOSS, "x")):
+        counts = {row["zone"]: row[outcome] for row in zones if row[outcome]}
+        if counts:
+            fig.add_trace(_bubbles(info, counts, color, tr(lang, f"p_duel_{outcome}"), 9, symbol=symbol))
+    return fig
+
+
+def round_timeline(replay: list[dict], info: MapInfo | None, art: bool = False, lang: str = "en",
+                   shape_png: bytes | None = None) -> go.Figure:
     """Animated replay of the opening seconds across all matching rounds, zone by zone. Press play."""
-    fig = board(info, "", labels=False, art=art, height=760)
+    fig = board(info, "", labels=False, art=art, height=760, shape_png=shape_png)
     n_static = len(fig.data)
 
     def layer(w: dict) -> list[go.Scatter]:

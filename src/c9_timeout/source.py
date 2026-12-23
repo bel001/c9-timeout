@@ -14,16 +14,19 @@ import gzip
 import json
 import math
 from dataclasses import asdict
+from functools import cached_property
 from pathlib import Path
 
 import pandas as pd
 
 from .analysis import (
-    Read, Situation, build_reads, match_situation, opening_utility, profile, routes, situation_matrix,
+    Read, Situation, build_reads, match_situation, opening_utility, operator_profile as analyze_operator_profile,
+    profile, routes, situation_matrix, weapon_buy_profile as analyze_weapon_buy_profile,
 )
-from .config import CLOUD9_TEAM_NAMES, OPENING_UTILITY_SECONDS, PROJECT_DIR
+from .config import CLOUD9_TEAM_NAMES, MAP_SHAPES_FILE, OPENING_UTILITY_SECONDS, PROJECT_DIR
 from .geo import heat_grid, pack, unpack
-from .mapdata import MapInfo
+from .mapdata import Callout, MapInfo
+from .silhouette import SHAPE_SIZE, build_all_shapes, shape_png, write_shapes
 
 BUNDLE_FILE = PROJECT_DIR / "demo" / "bundle.json.gz"
 REPLAY_STEP, REPLAY_END = 5, 40
@@ -64,10 +67,28 @@ def default_since(dates: pd.Series) -> str:
 class LiveSource:
     demo = False
 
-    def __init__(self, rounds: pd.DataFrame, utility: pd.DataFrame, maps: dict[str, MapInfo]):
+    def __init__(self, rounds: pd.DataFrame, utility: pd.DataFrame, maps: dict[str, MapInfo],
+                 shape_path: Path = MAP_SHAPES_FILE) -> None:
         self.df = rounds
         self.ut = utility[utility["t"] <= OPENING_UTILITY_SECONDS].reset_index(drop=True)
         self.maps = maps
+        self._all_utility = utility
+        self._shape_path = shape_path
+
+    @cached_property
+    def shapes(self) -> dict[str, str]:
+        """Build once from the full cache when upgrading an existing local install."""
+        if self._shape_path.exists():
+            shapes = json.loads(self._shape_path.read_text(encoding="utf-8"))
+            if shapes:
+                return shapes
+        shapes = build_all_shapes(self.df, self._all_utility, self.maps)
+        if shapes:
+            write_shapes(self._shape_path, shapes)
+        return shapes
+
+    def map_shape(self, mp: str) -> bytes | None:
+        return _shape_image(self.shapes.get(mp))
 
     # who and where
     def teams(self) -> pd.DataFrame:
@@ -76,12 +97,25 @@ class LiveSource:
                 .reset_index())
 
     def cloud9_opponents(self) -> set[str]:
-        c9 = set(self.teams().query("name in @CLOUD9_TEAM_NAMES")["team_id"])
+        teams = self.teams()
+        c9 = set(teams.loc[teams["name"].isin(CLOUD9_TEAM_NAMES), "team_id"])
         return set(self.df.loc[self.df["team_id"].isin(c9), "opp_id"])
 
     def team_maps(self, team_id: str) -> pd.Series:
         t = self.df[self.df["team_id"] == team_id]
         return t.groupby("map")["game_id"].nunique().sort_values(ascending=False)
+
+    def map_pool(self, team_id: str, since: str) -> list[dict]:
+        """Summarize each map from its final round in each game within the date window."""
+        rows = self.df[self.df["team_id"] == team_id]
+        if since:
+            rows = rows[rows["date"] >= since]
+        if rows.empty:
+            return []
+        games = rows.sort_values(["map", "game_id", "round"]).groupby(["map", "game_id"], sort=False).tail(1)
+        return [{"map": mp, "games": len(group), "wins": int(group["won"].sum()),
+                 "win_rate": float(group["won"].mean())}
+                for mp, group in sorted(games.groupby("map"), key=lambda item: (-len(item[1]), item[0]))]
 
     def window(self, team_id: str, mp: str, since: str | None = None) -> dict:
         t = self.df[self.df["team_id"] == team_id]
@@ -127,6 +161,24 @@ class LiveSource:
     def matrix(self, team_id: str, mp: str, side: str, since: str, by: tuple[str, ...]) -> pd.DataFrame:
         return situation_matrix(self.df, team_id, mp, side, since, by=by)
 
+    def operator_profile(self, team_id: str, mp: str, side: str, since: str) -> dict:
+        base = self.df[(self.df["map"] == mp) & (self.df["side"] == side)]
+        team = base[base["team_id"] == team_id]
+        league = base[base["team_id"] != team_id]
+        if since:
+            team = team[team["date"] >= since]
+            league = league[league["date"] >= since]
+        return analyze_operator_profile(team, league)
+
+    def weapon_buy_profile(self, team_id: str, mp: str, side: str, since: str) -> dict | None:
+        base = self.df[(self.df["map"] == mp) & (self.df["side"] == side)]
+        team = base[base["team_id"] == team_id]
+        league = base[base["team_id"] != team_id]
+        if since:
+            team = team[team["date"] >= since]
+            league = league[league["date"] >= since]
+        return analyze_weapon_buy_profile(team, league)
+
 
 def _replay(rows: pd.DataFrame, casts: pd.DataFrame) -> list[dict]:
     """Zone-level counts per 5 s window: utility casts, opening duels won, opening duels lost."""
@@ -142,6 +194,11 @@ def _replay(rows: pd.DataFrame, casts: pd.DataFrame) -> list[dict]:
             "lost": d.loc[~d["fk_won"], "fk_zone"].value_counts().to_dict(),
         })
     return out
+
+
+def _shape_image(blob: str | None) -> bytes | None:
+    mask = unpack(blob, size=SHAPE_SIZE)
+    return shape_png(mask) if mask is not None else None
 
 
 def _utility_table(team: pd.DataFrame, league: pd.DataFrame, ut: pd.DataFrame, top: int = 40) -> pd.DataFrame:
@@ -197,6 +254,20 @@ class DemoSource:
     def team_maps(self, team_id: str) -> pd.Series:
         return pd.Series(self.b["team_maps"][team_id]).sort_values(ascending=False)
 
+    def map_pool(self, team_id: str, since: str) -> list[dict] | None:
+        return self.b.get("map_pool", {}).get(team_id)
+
+    def map_shape(self, mp: str) -> bytes | None:
+        return _shape_image(self.b.get("shapes", {}).get(mp))
+
+    def map_info(self, mp: str) -> MapInfo | None:
+        """Read static labels in board coordinates so the default demo map works offline."""
+        labels = self.b.get("callout_labels", {}).get(mp)
+        if labels is None:
+            return None
+        callouts = tuple(Callout(name, "", region, u, v) for name, region, u, v in labels)
+        return MapInfo(mp, callouts, 0, 0, 0, 0)
+
     def window(self, team_id: str, mp: str, since: str | None = None) -> dict:
         return dict(self.b["window"][f"{team_id}|{mp}"])
 
@@ -231,3 +302,9 @@ class DemoSource:
 
     def matrix(self, team_id: str, mp: str, side: str, since: str, by: tuple[str, ...]) -> pd.DataFrame:
         return pd.DataFrame(self.b["data"][f"{team_id}|{mp}|{side}"]["matrix"]["|".join(by)])
+
+    def operator_profile(self, team_id: str, mp: str, side: str, since: str) -> dict | None:
+        return self._tm(Situation(team_id, mp, side)).get("operator")
+
+    def weapon_buy_profile(self, team_id: str, mp: str, side: str, since: str) -> dict | None:
+        return self._tm(Situation(team_id, mp, side)).get("weapon_buys")

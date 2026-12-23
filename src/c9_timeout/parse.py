@@ -263,7 +263,7 @@ def _team_round_rows(series_id, kept, game_map, team_names, maps, meta) -> list[
     for r in kept:
         by_game.setdefault(r.game_id, []).append(r)
     for gid, game_rounds in by_game.items():
-        game_rounds.sort(key=lambda r: r.round_no)
+        game_rounds.sort(key=lambda round_state: round_state.round_no)
         mname = game_map.get(gid, "")
         info = maps.get(mname)
         history: dict[str, list[bool]] = {}
@@ -331,6 +331,7 @@ def _team_round_rows(series_id, kept, game_map, team_names, maps, meta) -> list[
                     "comp": ",".join(sorted(p["agent"] for p in me["players"])),
                     "n_op": len(op_players),
                     "op_holder": ",".join(p["name"] for p in op_players),
+                    "primary_weapons": ",".join(sorted(p["primary"] for p in me["players"] if p["primary"])),
                     "fk_known": bool(fk),
                     "fk_won": bool(got_fk) if fk else False,
                     "fk_player": my_player,

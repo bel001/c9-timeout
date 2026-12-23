@@ -48,16 +48,18 @@ def heat_grid(info: MapInfo | None, xs, ys, min_points: int = 3) -> np.ndarray |
     return out
 
 
-def pack(grid: np.ndarray | None) -> str | None:
+def pack(grid: np.ndarray | None, size: int = GRID) -> str | None:
     if grid is None:
         return None
+    if grid.shape != (size, size):
+        raise ValueError(f"Expected a {size}×{size} grid")
     return base64.b64encode(zlib.compress(grid.tobytes(), 9)).decode()
 
 
-def unpack(blob: str | None) -> np.ndarray | None:
+def unpack(blob: str | None, size: int = GRID) -> np.ndarray | None:
     if not blob:
         return None
-    return np.frombuffer(zlib.decompress(base64.b64decode(blob)), dtype=np.uint8).reshape(GRID, GRID)
+    return np.frombuffer(zlib.decompress(base64.b64decode(blob)), dtype=np.uint8).reshape(size, size)
 
 
 def zone_xy(info: MapInfo | None, zone: str) -> tuple[float, float] | None:

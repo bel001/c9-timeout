@@ -30,8 +30,8 @@ from c9_timeout.config import (
     RIOT_NOTICE, ROUNDS_FILE, UTILITY_FILE,
 )
 from c9_timeout.i18n import LANGS, kind_label, t, val
-from c9_timeout.mapdata import download_callouts, load_maps
-from c9_timeout.plots import round_timeline, tactical_map, trust_chart, utility_map
+from c9_timeout.mapdata import MapInfo, download_callouts, load_maps
+from c9_timeout.plots import operator_map, round_timeline, tactical_map, trust_chart, utility_map
 from c9_timeout.report import timeout_card_html
 from c9_timeout.source import BUNDLE_FILE, DemoSource, LiveSource
 
@@ -46,14 +46,14 @@ LIVE = ROUNDS_FILE.exists() and UTILITY_FILE.exists() and not FORCE_DEMO
 
 
 @st.cache_resource(show_spinner="Loading data ...")
-def get_source():
+def get_source() -> LiveSource | DemoSource:
     if LIVE:
-        return LiveSource(pd.read_parquet(ROUNDS_FILE), pd.read_parquet(UTILITY_FILE), load_maps(str(CALLOUTS_FILE)))
+        return LiveSource(pd.read_parquet(ROUNDS_FILE), pd.read_parquet(UTILITY_FILE), get_maps())
     return DemoSource(BUNDLE_FILE)
 
 
 @st.cache_resource
-def get_maps():
+def get_maps() -> dict[str, MapInfo]:
     if not CALLOUTS_FILE.exists():
         try:
             download_callouts()
@@ -81,7 +81,6 @@ if not LIVE and not BUNDLE_FILE.exists():
     setup_guide()
 
 src = get_source()
-maps = get_maps()
 bt = (src.backtest if src.demo else load_backtest()) or {}
 carry = bt.get("carryover")
 scenarios = DemoSource(BUNDLE_FILE).scenarios if BUNDLE_FILE.exists() else []
@@ -124,32 +123,33 @@ teams = src.teams()
 name_of = dict(zip(teams["team_id"], teams["name"]))
 
 
-def apply_scenario(sc: dict) -> None:
-    st.session_state["mode"] = sc["mode"]
-    st.session_state["team"] = sc["team_id"]
-    st.session_state["map"] = sc["map"]
-    st.session_state["side"] = sc["side"]
+def apply_scenario(scenario_data: dict) -> None:
+    st.session_state["mode"] = scenario_data["mode"]
+    st.session_state["team"] = scenario_data["team_id"]
+    st.session_state["map"] = scenario_data["map"]
+    st.session_state["side"] = scenario_data["side"]
     st.session_state["round"] = 8
-    st.session_state["buy"] = sc["buy"]
+    st.session_state["buy"] = scenario_data["buy"]
     st.session_state["momentum"] = "Any"
     st.session_state["map_point"] = False
     st.session_state["started"] = True
 
 
 # Widget defaults live in session state, so scenarios can overwrite them without warnings.
-for k, v in {"mode": "scout", "side": "attacker", "round": 8, "map_point": False, "buy": "Full buy",
-             "momentum": "Any"}.items():
-    st.session_state.setdefault(k, v)
+for state_key, default_value in {"mode": "scout", "side": "attacker", "round": 8, "map_point": False,
+                                "buy": "Full buy", "momentum": "Any"}.items():
+    st.session_state.setdefault(state_key, default_value)
 
 # ------------------------------------------------------------------ sidebar: who and where
 
 c9_ids = set(teams.loc[teams["name"].isin(CLOUD9_TEAM_NAMES), "team_id"])
 c9_opp = teams[teams["team_id"].isin(src.cloud9_opponents())].sort_values("series", ascending=False)["team_id"].tolist()
 ordered = c9_opp + [x for x in teams.sort_values("last_date", ascending=False)["team_id"] if x not in c9_opp]
-label_of = {r.team_id: f"{r.name}  ·  {r.series} {t(lang, 'series')}" for r in teams.itertuples()}
+label_of = {team_row.team_id: f"{team_row.name}  ·  {team_row.series} {t(lang, 'series')}"
+            for team_row in teams.itertuples()}
 
 mode = st.sidebar.segmented_control(t(lang, "mode"), ["scout", "self"], key="mode",
-                                    format_func=lambda k: t(lang, "mode_" + k)) or "scout"
+                                    format_func=lambda mode_option: t(lang, "mode_" + mode_option)) or "scout"
 self_scout = mode == "self"
 options = [x for x in ordered if (x in c9_ids) == self_scout]
 if st.session_state.get("team") not in options:
@@ -163,7 +163,6 @@ if st.session_state.get("map") not in map_counts.index:
     st.session_state.pop("map", None)
 mp = st.sidebar.selectbox(t(lang, "map"), map_counts.index.tolist(), key="map",
                           format_func=lambda x: f"{x.title()}  ·  {map_counts[x]} {t(lang, 'maps_played')}")
-info = maps.get(mp)
 
 win0 = src.window(team_id, mp)
 if src.demo:
@@ -175,7 +174,27 @@ else:
                                   max_value=pd.to_datetime(win0["last"]).date(), help=t(lang, "since_help"))
     since_s = since.isoformat()
 win = src.window(team_id, mp, since_s)
-art = st.sidebar.toggle(t(lang, "art"), value=True, help=t(lang, "art_help"))
+st.sidebar.markdown(f"**{t(lang, 'map_pool_title')}**")
+map_pool = src.map_pool(team_id, since_s)
+if map_pool is None:
+    st.sidebar.caption(t(lang, "map_pool_old_bundle"))
+elif not map_pool:
+    st.sidebar.caption(t(lang, "map_pool_empty"))
+else:
+    for entry in map_pool:
+        low_data = f" · {t(lang, 'low_data')}" if entry["games"] < 3 else ""
+        st.sidebar.caption(f"{entry['map'].title()} · {t(lang, 'map_pool_games', n=entry['games'])} · "
+                           f"{t(lang, 'map_pool_win_rate', rate=pct(entry['win_rate']))}{low_data}")
+art = st.sidebar.toggle(t(lang, "art"), value=False, help=t(lang, "art_help"), key="game_map_art")
+if art:
+    st.sidebar.caption(t(lang, "art_notice"))
+if isinstance(src, DemoSource):
+    info = src.map_info(mp)
+    if art or info is None:
+        info = get_maps().get(mp) or info
+else:
+    info = src.maps.get(mp)
+map_shape = src.map_shape(mp)
 
 with st.sidebar.expander(t(lang, "data")):
     if src.demo:
@@ -199,23 +218,24 @@ if scenarios:
     with st.expander(t(lang, "start_title"), expanded=not st.session_state.get("started")):
         st.markdown(t(lang, "start_steps"))
         cols = st.columns(len(scenarios))
-        for col, sc in zip(cols, scenarios):
-            if sc["team_id"] not in name_of:
+        for col, scenario in zip(cols, scenarios):
+            if scenario["team_id"] not in name_of:
                 continue
-            key = "scenario_self" if sc["mode"] == "self" else f"scenario_scout_{sc['side']}"
-            col.button(t(lang, key, team=sc["team"], map=sc["map"].title()), on_click=apply_scenario, args=(sc,),
-                       width="stretch", key=f"sc_{sc['team_id']}_{sc['map']}")
+            scenario_key = "scenario_self" if scenario["mode"] == "self" else f"scenario_scout_{scenario['side']}"
+            col.button(t(lang, scenario_key, team=scenario["team"], map=scenario["map"].title()),
+                       on_click=apply_scenario, args=(scenario,), width="stretch",
+                       key=f"sc_{scenario['team_id']}_{scenario['map']}")
 
-tab_card, tab_map, tab_util, tab_matrix, tab_trust = st.tabs(
-    [t(lang, k) for k in ("tab_card", "tab_map", "tab_util", "tab_matrix", "tab_trust")])
+tab_card, tab_map, tab_operator, tab_util, tab_matrix, tab_trust = st.tabs(
+    [t(lang, k) for k in ("tab_card", "tab_map", "tab_operator", "tab_util", "tab_matrix", "tab_trust")])
 
 
 def trust_chip(kind: str) -> tuple[str, str]:
-    c = carryover_for(kind, carry)
-    key = trust_key(c)
-    cls = {"holds": "good", "partly": "mid", "rarely": "bad"}.get(key, "")
-    tip = t(lang, "repeats", c=c) if c is not None else ""
-    return f"<span class='chip {cls}'>{trust_label(c, lang)}{tip}</span>", key
+    carryover_rate = carryover_for(kind, carry)
+    trust_key_name = trust_key(carryover_rate)
+    cls = {"holds": "good", "partly": "mid", "rarely": "bad"}.get(trust_key_name, "")
+    tip = t(lang, "repeats", c=carryover_rate) if carryover_rate is not None else ""
+    return f"<span class='chip {cls}'>{trust_label(carryover_rate, lang)}{tip}</span>", trust_key_name
 
 
 def conf_chip(conf: str, n: int) -> str:
@@ -228,7 +248,8 @@ def conf_chip(conf: str, n: int) -> str:
 with tab_card:
     c1, c2, c3, c4, c5 = st.columns([1.2, .8, 1.3, 1.5, 1])
     side = c1.segmented_control(t(lang, "they_are_on"), ["attacker", "defender"], key="side",
-                                format_func=lambda k: t(lang, "attack" if k == "attacker" else "defense")) or "attacker"
+                                format_func=lambda side_option: t(
+                                    lang, "attack" if side_option == "attacker" else "defense")) or "attacker"
     rnd = c2.number_input(t(lang, "round"), min_value=1, max_value=40, key="round")
     if rnd in (1, 13):
         buy, momentum = "Pistol", "Half start"
@@ -239,12 +260,13 @@ with tab_card:
         if st.session_state.get("buy") not in buy_opts:
             st.session_state["buy"] = "Full buy"
         buy = c3.selectbox(t(lang, "their_buy"), buy_opts, key="buy", help=t(lang, "buy_help"),
-                           format_func=lambda v: val(lang, v))
+                           format_func=lambda buy_option: val(lang, buy_option))
         buy = None if buy == "Any" else buy
         mom_opts = [x for x in MOMENTUM_ORDER if x != "Half start"] + ["Any"]
         if st.session_state.get("momentum") not in mom_opts:
             st.session_state["momentum"] = "Any"
-        momentum = c4.selectbox(t(lang, "their_last"), mom_opts, key="momentum", format_func=lambda v: val(lang, v))
+        momentum = c4.selectbox(t(lang, "their_last"), mom_opts, key="momentum",
+                                format_func=lambda momentum_option: val(lang, momentum_option))
         momentum = None if momentum == "Any" else momentum
     c5.markdown("<div style='height:1.9rem'></div>", unsafe_allow_html=True)
     map_point = c5.toggle(t(lang, "map_point"), key="map_point", help=t(lang, "map_point_help"))
@@ -318,25 +340,27 @@ with tab_map:
         layers = src.layers(eff, card)
         a, b, c, d, e = st.columns([1.1, 2.3, 1, 1, 1])
         view = a.segmented_control(t(lang, "view"), ["map", "replay"], default="map", key="view",
-                                   format_func=lambda k: t(lang, "view_" + k)) or "map"
+                                   format_func=lambda view_option: t(lang, "view_" + view_option)) or "map"
         if view == "replay":
             st.caption(t(lang, "replay_caption"))
             st.markdown(ui.section(f"{team_name} · {sit_label}"), unsafe_allow_html=True)
-            st.plotly_chart(round_timeline(layers["replay"], info, art=art, lang=lang), width="stretch",
+            st.plotly_chart(round_timeline(layers["replay"], info, art=art, lang=lang, shape_png=map_shape),
+                            width="stretch",
                             config={"displaylogo": False})
         else:
             st.caption(t(lang, "map_caption"))
             heat_keys = {"duel": "heat_duels", "util": "heat_util", "plant": "heat_plants", "off": "heat_off"}
             heat = b.segmented_control(t(lang, "heat_layer"), list(heat_keys), default="duel", key="heat",
-                                       format_func=lambda k: t(lang, heat_keys[k])) or "off"
+                                       format_func=lambda heat_option: t(lang, heat_keys[heat_option])) or "off"
             show_routes = c.toggle(t(lang, "routes"), value=True)
             show_points = d.toggle(t(lang, "duels_plants"), value=True, disabled=layers["points"] is None)
-            labels = e.toggle(t(lang, "callouts"), value=not art)
+            labels = e.toggle(t(lang, "callouts"), value=not art, disabled=not art)
             left, right = st.columns([3.2, 1])
             with left:
                 fig = tactical_map(info, f"{team_name} · {sit_label}", side, layers["heat"],
                                    None if heat == "off" else heat, layers["routes"] if show_routes else None,
-                                   layers["points"] if show_points else None, labels, art, lang=lang)
+                                   layers["points"] if show_points else None, labels, art, lang=lang,
+                                   shape_png=map_shape)
                 st.plotly_chart(fig, width="stretch", config={"scrollZoom": True, "displaylogo": False})
             with right:
                 st.markdown(ui.section(t(lang, "top_routes")), unsafe_allow_html=True)
@@ -349,6 +373,118 @@ with tab_map:
                 st.markdown(ui.section(t(lang, "opening_duels")), unsafe_allow_html=True)
                 for z, k, share, league in layers["zones"]:
                     st.markdown(f"**{z}**  \n" + t(lang, "duel_line", k=k, s=share, l=league))
+
+# ------------------------------------------------------------------ Operator profile
+
+with tab_operator:
+    operator = src.operator_profile(team_id, mp, side, since_s)
+    if operator is None:
+        st.warning(t(lang, "operator_old_bundle"))
+    else:
+        st.caption(t(lang, "operator_caption", team=team_name, map=mp.title(),
+                     side=t(lang, "attack" if side == "attacker" else "defense"), since=since_s))
+        if not operator["rounds"]:
+            st.info(t(lang, "operator_no_rounds"))
+
+        st.markdown(ui.section(t(lang, "operator_buy_section")), unsafe_allow_html=True)
+        buy_rows = [{
+            t(lang, "operator_buy"): val(lang, row["buy"]),
+            t(lang, "operator_team_op_rounds"): f'{row["op_rounds"]} / {row["rounds"]}',
+            t(lang, "operator_team_rate"): row["rate"],
+            t(lang, "operator_league_op_rounds"): f'{row["league_op_rounds"]} / {row["league_rounds"]}',
+            t(lang, "operator_league_rate"): row["league_rate"],
+        } for row in operator["buys"]]
+        if buy_rows:
+            buy_table = pd.DataFrame(buy_rows)
+            st.dataframe(buy_table, hide_index=True, width="stretch", column_config={
+                t(lang, "operator_team_rate"): st.column_config.NumberColumn(format="percent"),
+                t(lang, "operator_league_rate"): st.column_config.NumberColumn(format="percent"),
+            })
+
+        st.markdown(ui.section(t(lang, "operator_holders_section")), unsafe_allow_html=True)
+        st.caption(t(lang, "operator_share_note"))
+        if operator["holders"]:
+            holder_table = pd.DataFrame([{
+                t(lang, "operator_player"): row["player"],
+                t(lang, "operator_rounds"): row["rounds"],
+                t(lang, "operator_round_share"): row["share"],
+            } for row in operator["holders"]])
+            st.dataframe(holder_table, hide_index=True, width="stretch", column_config={
+                t(lang, "operator_round_share"): st.column_config.NumberColumn(format="percent"),
+            })
+        else:
+            st.caption(t(lang, "operator_no_holders"))
+
+        st.markdown(ui.section(t(lang, "operator_death_section")), unsafe_allow_html=True)
+        death = operator["death"]
+        if death["known_rounds"]:
+            st.metric(t(lang, "operator_death_section"), t(lang, "operator_death_summary",
+                     rate=pct(death["first_rate"]), first=death["first_rounds"], known=death["known_rounds"]))
+            death_table = pd.DataFrame([
+                {t(lang, "operator_outcome"): t(lang, "operator_first_death"),
+                 t(lang, "operator_rounds"): death["first_rounds"],
+                 t(lang, "operator_wins"): death["first_wins"],
+                 t(lang, "operator_team_win_rate"): death["first_win_rate"]},
+                {t(lang, "operator_outcome"): t(lang, "operator_other_death"),
+                 t(lang, "operator_rounds"): death["other_rounds"],
+                 t(lang, "operator_wins"): death["other_wins"],
+                 t(lang, "operator_team_win_rate"): death["other_win_rate"]},
+            ])
+            st.dataframe(death_table, hide_index=True, width="stretch", column_config={
+                t(lang, "operator_team_win_rate"): st.column_config.NumberColumn(format="percent"),
+            })
+            st.caption(t(lang, "operator_known_note"))
+        else:
+            st.caption(t(lang, "operator_no_known"))
+
+        st.markdown(ui.section(t(lang, "operator_zones_section")), unsafe_allow_html=True)
+        if operator["zones"]:
+            zone_table = pd.DataFrame([{
+                t(lang, "operator_zone"): row["zone"],
+                t(lang, "operator_rounds"): row["rounds"],
+                t(lang, "operator_duels_won"): row["won"],
+                t(lang, "operator_duels_lost"): row["lost"],
+            } for row in operator["zones"]])
+            st.dataframe(zone_table, hide_index=True, width="stretch")
+            st.plotly_chart(operator_map(operator["zones"], info, art=art, lang=lang, shape_png=map_shape),
+                            width="stretch", config={"displaylogo": False})
+        else:
+            st.caption(t(lang, "operator_no_zones"))
+
+        st.markdown(ui.section(t(lang, "weapon_buy_section")), unsafe_allow_html=True)
+        weapon_buys = src.weapon_buy_profile(team_id, mp, side, since_s)
+        if weapon_buys is None:
+            st.caption(t(lang, "weapon_buy_old_bundle"))
+        elif not weapon_buys["buys"]:
+            st.caption(t(lang, "weapon_buy_empty"))
+        else:
+            weapon_rows, extra_rows = [], []
+            for buy_row in weapon_buys["buys"]:
+                for weapon in buy_row["weapons"]:
+                    weapon_rows.append({
+                        t(lang, "operator_buy"): val(lang, buy_row["buy"]),
+                        t(lang, "weapon_buy_weapon"): weapon["weapon"].title(),
+                        t(lang, "weapon_buy_team_share"): weapon["share"],
+                        t(lang, "weapon_buy_league_share"): weapon["league_share"],
+                    })
+                extra_rows.append({
+                    t(lang, "operator_buy"): val(lang, buy_row["buy"]),
+                    t(lang, "weapon_buy_team_snipers"): f'{buy_row["second_sniper_rounds"]}/{buy_row["rounds"]} · '
+                        f'{pct(buy_row["second_sniper_rate"])}',
+                    t(lang, "weapon_buy_league_snipers"): f'{buy_row["league_second_sniper_rounds"]}/'
+                        f'{buy_row["league_rounds"]} · {pct(buy_row["league_second_sniper_rate"])}',
+                    t(lang, "weapon_buy_team_shotguns"): f'{buy_row["shotgun_rounds"]}/{buy_row["rounds"]} · '
+                        f'{pct(buy_row["shotgun_rate"])}',
+                    t(lang, "weapon_buy_league_shotguns"): f'{buy_row["league_shotgun_rounds"]}/'
+                        f'{buy_row["league_rounds"]} · {pct(buy_row["league_shotgun_rate"])}',
+                })
+            if weapon_rows:
+                weapon_table = pd.DataFrame(weapon_rows)
+                st.dataframe(weapon_table, hide_index=True, width="stretch", column_config={
+                    t(lang, "weapon_buy_team_share"): st.column_config.NumberColumn(format="percent"),
+                    t(lang, "weapon_buy_league_share"): st.column_config.NumberColumn(format="percent"),
+                })
+            st.dataframe(pd.DataFrame(extra_rows), hide_index=True, width="stretch")
 
 # ------------------------------------------------------------------ Opening utility
 
@@ -377,7 +513,8 @@ with tab_util:
             pick = st.multiselect(t(lang, "agents_on_map"), agents, default=agents[:2], format_func=str.title)
             usit = Situation(team_id, mp, side, since=since_s)
             st.plotly_chart(utility_map(team_u[team_u["agent"].isin(pick)], info,
-                                        t(lang, "util_title", label=usit.label(lang)), art=art, lang=lang),
+                                        t(lang, "util_title", label=usit.label(lang)), art=art, lang=lang,
+                                        shape_png=map_shape),
                             width="stretch", config={"scrollZoom": True, "displaylogo": False})
         st.caption(t(lang, "util_note", l=trust_label(carryover_for("utility", carry), lang)))
 
@@ -387,16 +524,17 @@ with tab_matrix:
     st.caption(t(lang, "matrix_caption"))
     a, b = st.columns(2)
     mside = a.segmented_control(t(lang, "side"), ["attacker", "defender"], default="attacker", key="matrix_side",
-                                format_func=lambda k: t(lang, "attack" if k == "attacker" else "defense")) or "attacker"
+                                format_func=lambda side_option: t(
+                                    lang, "attack" if side_option == "attacker" else "defense")) or "attacker"
     split_by = b.segmented_control(t(lang, "split_by"), ["buy", "buy_mom"], default="buy", key="matrix_by",
-                                   format_func=lambda k: t(lang, "by_" + k))
+                                   format_func=lambda split_option: t(lang, "by_" + split_option))
     by = ("buy", "momentum") if split_by == "buy_mom" else ("buy",)
     mx = src.matrix(team_id, mp, mside, since_s, by)
     if mx.empty:
         st.warning(t(lang, "not_enough"))
     else:
         for col in by:
-            mx[col] = mx[col].astype(str).map(lambda v: val(lang, v))
+            mx[col] = mx[col].astype(str).map(lambda matrix_value: val(lang, matrix_value))
         names = {"buy": "m_buy", "momentum": "m_momentum", "Rounds": "m_rounds", "Win %": "m_win",
                  "League win %": "m_lwin", "Op %": "m_op", "League Op %": "m_lop", "First kill %": "m_fk",
                  "Plant %": "m_plant", "Retake win %": "m_retake"}

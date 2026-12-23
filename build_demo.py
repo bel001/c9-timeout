@@ -18,6 +18,7 @@ import json
 import os
 import time
 from concurrent.futures import ProcessPoolExecutor
+from typing import Any
 
 import pandas as pd
 
@@ -27,6 +28,7 @@ from c9_timeout.config import (
     BUY_ORDER, CALLOUTS_FILE, CLOUD9_TEAM_NAMES, MOMENTUM_ORDER, OPENING_UTILITY_SECONDS, ROUNDS_FILE, UTILITY_FILE,
 )
 from c9_timeout.mapdata import load_maps
+from c9_timeout.silhouette import build_all_shapes
 from c9_timeout.source import BUNDLE_FILE, LiveSource, card_to_json, layers_to_json, sit_key
 
 MIN_GAMES = 3
@@ -70,7 +72,7 @@ def team_block(tid: str) -> dict:
     df, base = _W["df"], _W["all"]
     maps = base.team_maps(tid)
     since = base.window(tid, maps.index[0])["default_since"]
-    out = {"window": {}, "data": {}, "maps": {}}
+    out = {"window": {}, "data": {}, "maps": {}, "map_pool": base.map_pool(tid, since)}
     inputs = [(b, m, p) for b in BUYS for m in MOMS for p in PRESSURES] + [("Pistol", "Half start", None)]
     for mp, games in maps.items():
         w = base.window(tid, mp, since)
@@ -93,6 +95,8 @@ def team_block(tid: str) -> dict:
                 layers[b or "-"] = layers_to_json(lay)
             out["data"][f"{tid}|{mp}|{side}"] = {
                 "cards": cards, "combo": combo, "layers": layers,
+                "operator": src.operator_profile(tid, mp, side, since),
+                "weapon_buys": src.weapon_buy_profile(tid, mp, side, since),
                 "utility": src.utility_table(tid, mp, side, since).to_dict("records"),
                 "matrix": {"|".join(by): src.matrix(tid, mp, side, since, by).astype(object)
                            .where(lambda x: x.notna(), None).to_dict("records")
@@ -107,7 +111,8 @@ def build(n_teams: int, workers: int) -> dict:
     team_ids = pick_teams(src, n_teams)
     teams = src.teams().set_index("team_id")
     c9_opp = src.cloud9_opponents()
-    bundle = {"version": 1, "teams": [], "c9_opponents": [], "team_maps": {}, "window": {}, "data": {}}
+    bundle: dict[str, Any] = {"version": 1, "teams": [], "c9_opponents": [], "team_maps": {}, "map_pool": {},
+                              "window": {}, "data": {}}
     t0 = time.time()
     with ProcessPoolExecutor(max_workers=workers, initializer=_init) as pool:
         for i, (tid, blk) in enumerate(zip(team_ids, pool.map(team_block, team_ids)), 1):
@@ -116,11 +121,20 @@ def build(n_teams: int, workers: int) -> dict:
                 bundle["teams"].append({"team_id": tid, "name": r["name"], "last_date": r["last_date"],
                                         "series": int(r["series"])})
                 bundle["team_maps"][tid] = blk["maps"]
+                bundle["map_pool"][tid] = blk["map_pool"]
                 bundle["window"].update(blk["window"])
                 bundle["data"].update(blk["data"])
                 if tid in c9_opp:
                     bundle["c9_opponents"].append(tid)
             print(f"  {i}/{len(team_ids)} {teams.loc[tid, 'name']}: {len(blk['maps'])} maps, {time.time() - t0:.0f}s")
+    map_names = {entry["map"] for pool in bundle["map_pool"].values() for entry in pool}
+    maps = {name: info for name, info in _W["maps"].items() if name in map_names}
+    utility = pd.read_parquet(UTILITY_FILE, columns=["series_id", "game_id", "x", "y"])
+    bundle["shapes"] = build_all_shapes(_W["df"], utility, maps)
+    bundle["callout_labels"] = {
+        name: [[c.name, c.super_region, *info.to_minimap(c.x, c.y)] for c in info.callouts]
+        for name, info in maps.items()
+    }
     bundle["backtest"] = load_backtest()
     bundle["scenarios"] = pick_scenarios(bundle)
     return bundle
@@ -162,7 +176,7 @@ def pick_scenarios(bundle: dict) -> list[dict]:
     return out
 
 
-def check_bundle(obj, path="bundle") -> None:
+def check_bundle(obj: object, path: str = "bundle") -> None:
     """Fail loudly if anything event-level slipped in."""
     if isinstance(obj, dict):
         for k, v in obj.items():
@@ -184,7 +198,8 @@ def main() -> None:
     BUNDLE_FILE.parent.mkdir(parents=True, exist_ok=True)
     with gzip.open(BUNDLE_FILE, "wt", encoding="utf-8") as f:
         json.dump(bundle, f, separators=(",", ":"))
-    print(f"Wrote {BUNDLE_FILE} ({BUNDLE_FILE.stat().st_size / 1e6:.1f} MB): {len(bundle['teams'])} teams, "
+    size_mb = float(BUNDLE_FILE.stat().st_size / 1e6)
+    print(f"Wrote {BUNDLE_FILE} ({size_mb:.1f} MB): {len(bundle['teams'])} teams, "
           f"{len(bundle['data'])} team-map-sides, scenarios: {bundle['scenarios']}")
 
 

@@ -195,6 +195,55 @@ def opening_utility(rounds: pd.DataFrame, utility: pd.DataFrame, seconds: int = 
     return combos.sort_values(["share", "rounds"], ascending=False).reset_index(drop=True)
 
 
+# ---------------------------------------------------------------- routes
+
+
+def player_tracks(rounds: pd.DataFrame, utility: pd.DataFrame, seconds: int = OPENING_SECONDS) -> pd.DataFrame:
+    """Time-ordered positions of each player in the opening seconds: utility casts plus the opening duel.
+
+    The feed has no continuous movement, so these are the moments we know where a player stood.
+    """
+    keys = rounds[["series_id", "game_id", "round", "team_id"]].drop_duplicates()
+    cols = ["series_id", "game_id", "round", "team_id", "player", "t", "x", "y", "zone"]
+    casts = utility[utility["t"] <= seconds].merge(keys, on=["series_id", "game_id", "round", "team_id"])[cols]
+    fk = rounds[rounds["fk_known"] & rounds["fk_x"].notna() & (rounds["fk_time"] <= seconds)]
+    duels = pd.DataFrame({
+        "series_id": fk["series_id"], "game_id": fk["game_id"], "round": fk["round"], "team_id": fk["team_id"],
+        "player": fk["fk_player"], "t": fk["fk_time"], "x": fk["fk_x"], "y": fk["fk_y"], "zone": fk["fk_zone"],
+    })
+    tracks = pd.concat([casts, duels], ignore_index=True)
+    tracks = tracks[tracks["zone"].astype(bool)]
+    return tracks.sort_values(["series_id", "game_id", "round", "player", "t"]).reset_index(drop=True)
+
+
+def routes(rounds: pd.DataFrame, utility: pd.DataFrame, min_rounds: int = 2, top: int = 14) -> pd.DataFrame:
+    """Most common moves between callouts (zone A -> zone B) by one player in the opening seconds.
+
+    rounds = in how many of the team's rounds the move appears; share = rounds / team rounds.
+    Coordinates are the average game position of the team's points in each zone.
+    """
+    empty = pd.DataFrame(columns=["from", "to", "rounds", "share", "fx", "fy", "tx", "ty", "t"])
+    if rounds.empty:
+        return empty
+    tr = player_tracks(rounds, utility)
+    if tr.empty:
+        return empty
+    rk = ["series_id", "game_id", "round", "team_id", "player"]
+    tr = tr[tr["zone"] != tr.groupby(rk)["zone"].shift()]  # collapse repeats in the same zone
+    nxt = tr.groupby(rk).shift(-1)
+    moves = tr.assign(to=nxt["zone"], t_to=nxt["t"]).dropna(subset=["to"]).rename(columns={"zone": "from"})
+    moves = moves.drop_duplicates(["series_id", "game_id", "round", "team_id", "from", "to"])
+    agg = moves.groupby(["from", "to"]).agg(rounds=("round", "size"), t=("t_to", "median")).reset_index()
+    agg = agg[agg["rounds"] >= min_rounds].sort_values("rounds", ascending=False).head(top)
+    if agg.empty:
+        return empty
+    centre = tr.groupby("zone")[["x", "y"]].mean()
+    agg["share"] = agg["rounds"] / rounds[["series_id", "game_id", "round", "team_id"]].drop_duplicates().shape[0]
+    agg[["fx", "fy"]] = centre.loc[agg["from"]].to_numpy()
+    agg[["tx", "ty"]] = centre.loc[agg["to"]].to_numpy()
+    return agg.reset_index(drop=True)
+
+
 # ---------------------------------------------------------------- reads
 
 

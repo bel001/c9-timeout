@@ -1,0 +1,148 @@
+"""Broadcast-style HTML/CSS pieces for the Streamlit app (no JavaScript needed)."""
+
+from __future__ import annotations
+
+import base64
+import html
+import io
+import math
+from functools import lru_cache
+
+from .mapdata import MapInfo, map_image
+
+KIND_TAGS = {
+    "utility": "UTILITY", "operator": "OPERATOR", "site": "SITE", "tempo": "TEMPO", "retake": "RETAKE",
+    "contact": "FIRST DUEL", "fold": "MOMENTUM", "danger": "DANGER", "weak": "WEAK SPOT",
+}
+
+CSS = """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap');
+:root{--c9:#00AEEF;--red:#ff4655;--win:#3ddc97;--gold:#ffd166;--panel:#101827;--line:#1f2b40}
+.stMarkdown p, .stMarkdown li, label p, .stCaption {font-family:'Inter',system-ui,sans-serif}
+h1,h2,h3,h4,.tk{font-family:'Rajdhani','Inter',sans-serif !important;letter-spacing:.02em}
+.block-container{padding-top:3.2rem;max-width:1400px}
+[data-testid="stSidebar"]{background:linear-gradient(180deg,#0d1522 0%,#080c14 100%);border-right:1px solid var(--line)}
+button[role="tab"] p{font-family:'Rajdhani',sans-serif !important;font-size:1.05rem !important;font-weight:700;
+  text-transform:uppercase;letter-spacing:.08em}
+button[role="tab"][aria-selected="true"] p{color:var(--c9)}
+
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes sweep{0%{transform:translateX(-120%) skewX(-20deg)}100%{transform:translateX(320%) skewX(-20deg)}}
+@keyframes grow{from{width:0}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,70,85,.55)}50%{box-shadow:0 0 0 8px rgba(255,70,85,0)}}
+
+.hero{position:relative;overflow:hidden;border-radius:14px;min-height:190px;margin:.2rem 0 1rem;
+  background-size:cover;background-position:center 40%;border:1px solid var(--line);animation:rise .5s ease-out}
+.hero:before{content:"";position:absolute;inset:0;
+  background:linear-gradient(90deg,rgba(6,10,18,.96) 0%,rgba(6,10,18,.82) 45%,rgba(6,10,18,.35) 100%)}
+.hero:after{content:"";position:absolute;top:0;bottom:0;width:22%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.10),transparent);animation:sweep 3.8s ease-in-out infinite}
+.hero .in{position:relative;z-index:2;padding:1.3rem 1.6rem}
+.hero .kick{font-family:'Rajdhani';font-weight:700;color:var(--c9);letter-spacing:.3em;font-size:.85rem}
+.hero .team{font-family:'Rajdhani';font-weight:700;font-size:3.1rem;line-height:1;margin:.25rem 0;text-transform:uppercase}
+.hero .map{font-family:'Rajdhani';font-weight:600;font-size:1.25rem;color:#c9d3e3;text-transform:uppercase;letter-spacing:.2em}
+.hero .chips{margin-top:.7rem}
+.hero .chip{background:rgba(16,24,39,.85);border:1px solid var(--line)}
+.live{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);margin-right:8px;animation:pulse 1.6s infinite}
+
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:.4rem 0 1rem}
+.tile{background:linear-gradient(160deg,#121c2e,#0c131f);border:1px solid var(--line);border-radius:12px;padding:.85rem 1rem;
+  position:relative;overflow:hidden;animation:rise .5s ease-out both}
+.tile:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c9)}
+.tile .lab{font-family:'Rajdhani';font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:#8fa0b8;font-size:.85rem}
+.tile .val{font-family:'Rajdhani';font-weight:700;font-size:2.5rem;line-height:1.05}
+.tile .sub{color:#a9b6c9;font-size:.82rem}
+.bars{margin-top:.45rem}
+.bar{height:7px;border-radius:4px;background:#1a2436;margin:4px 0;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px;animation:grow 1.1s cubic-bezier(.2,.8,.2,1) both}
+.bar.t i{background:linear-gradient(90deg,#008cc2,var(--c9))}
+.bar.l i{background:#4b5870}
+.legend{font-size:.72rem;color:#7f8da3}
+.sw{display:inline-block;width:10px;height:6px;border-radius:2px;margin:0 4px 0 2px;vertical-align:middle}
+.sw.t{background:var(--c9)}.sw.l{background:#4b5870;margin-left:8px}
+
+.read{position:relative;background:linear-gradient(120deg,#121c2e 0%,#0d1420 100%);border:1px solid var(--line);
+  border-radius:12px;padding:.9rem 1.1rem .8rem 1.4rem;margin:.6rem 0;animation:rise .55s ease-out both;
+  transition:transform .15s ease, box-shadow .15s ease}
+.read:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(0,174,239,.12)}
+.read:before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:12px 0 0 12px;background:var(--c9)}
+.read.good:before{background:var(--win)}.read.bad:before{background:#5b667a}
+.read .num{position:absolute;right:16px;top:6px;font-family:'Rajdhani';font-weight:700;font-size:2.6rem;color:rgba(255,255,255,.06)}
+.read .tag{font-family:'Rajdhani';font-weight:700;font-size:.78rem;letter-spacing:.18em;color:var(--c9)}
+.read h4{margin:.1rem 0 .3rem 0;font-size:1.45rem;text-transform:uppercase}
+.read .ev{color:#c9d3e3}
+.read .ct{margin-top:.45rem;font-weight:600;color:#f2f6fb}
+.read .ct b{color:var(--gold);font-family:'Rajdhani';letter-spacing:.1em;margin-right:6px}
+.chip{display:inline-block;border-radius:999px;padding:2px 10px;margin:8px 6px 0 0;font-size:.76rem;background:#1f2b40;color:#cfd8e6}
+.chip.good{background:#0f3b2c;color:#7ff0bf}.chip.mid{background:#3d3412;color:#ffd77a}.chip.bad{background:#3d1520;color:#ff9fb2}
+.brand{font-family:'Rajdhani';font-weight:700;font-size:1.6rem;letter-spacing:.06em}.brand span{color:var(--c9)}
+.section{font-family:'Rajdhani';font-weight:700;font-size:1.35rem;text-transform:uppercase;letter-spacing:.12em;
+  margin:1rem 0 .2rem;display:flex;align-items:center;gap:10px}
+.section:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+</style>
+"""
+
+
+def esc(s) -> str:
+    return html.escape(str(s))
+
+
+@lru_cache(maxsize=32)
+def _banner_uri(map_name: str, info: MapInfo | None) -> str:
+    """Splash art, downscaled to a small JPEG so the page stays light."""
+    raw = map_image(info, "splash") or map_image(info, "list_icon")
+    if not raw:
+        return ""
+    try:
+        from PIL import Image
+
+        im = Image.open(io.BytesIO(raw)).convert("RGB")
+        im.thumbnail((1400, 800))
+        buf = io.BytesIO()
+        im.save(buf, "JPEG", quality=72)
+        raw, mime = buf.getvalue(), "jpeg"
+    except Exception:
+        mime = "png"
+    return f"data:image/{mime};base64," + base64.b64encode(raw).decode()
+
+
+def hero(team: str, map_name: str, info: MapInfo | None, chips: list[str], kicker: str, art: bool = True) -> str:
+    bg = _banner_uri(map_name, info) if art else ""
+    style = f"background-image:url('{bg}')" if bg else "background:linear-gradient(120deg,#0e2a3d,#0b111c)"
+    chip_html = "".join(f"<span class='chip'>{esc(c)}</span>" for c in chips)
+    return (f"<div class='hero' style=\"{style}\"><div class='in'>"
+            f"<div class='kick'><span class='live'></span>{esc(kicker)}</div>"
+            f"<div class='team'>{esc(team)}</div><div class='map'>{esc(map_name)}</div>"
+            f"<div class='chips'>{chip_html}</div></div></div>")
+
+
+def _w(x) -> float:
+    return 0.0 if x is None or (isinstance(x, float) and math.isnan(x)) else max(0.0, min(1.0, float(x)))
+
+
+def tile(label: str, value: str, team: float | None = None, league: float | None = None, sub: str = "",
+         delay: float = 0.0) -> str:
+    bars = ""
+    if team is not None:
+        bars = (f"<div class='bars'><div class='bar t'><i style='width:{_w(team) * 100:.0f}%'></i></div>"
+                f"<div class='bar l'><i style='width:{_w(league) * 100:.0f}%'></i></div>"
+                f"<div class='legend'><span class='sw t'></span>Team <span class='sw l'></span>League "
+                f"{'' if league is None else f'{_w(league):.0%}'}</div></div>")
+    return (f"<div class='tile' style='animation-delay:{delay:.2f}s'><div class='lab'>{esc(label)}</div>"
+            f"<div class='val'>{esc(value)}</div><div class='sub'>{esc(sub)}</div>{bars}</div>")
+
+
+def tiles(items: list[str]) -> str:
+    return f"<div class='tiles'>{''.join(items)}</div>"
+
+
+def read_card(i: int, kind: str, headline: str, evidence: str, counter: str, chips: str, trust: str) -> str:
+    cls = {"Holds up": "good", "Rarely holds up": "bad"}.get(trust, "")
+    return (f"<div class='read {cls}' style='animation-delay:{0.08 * i:.2f}s'><div class='num'>0{i}</div>"
+            f"<div class='tag'>{esc(KIND_TAGS.get(kind, kind.upper()))}</div><h4>{esc(headline)}</h4>"
+            f"<div class='ev'>{esc(evidence)}</div><div class='ct'><b>COUNTER</b>{esc(counter)}</div>{chips}</div>")
+
+
+def section(title: str) -> str:
+    return f"<div class='section'>{esc(title)}</div>"

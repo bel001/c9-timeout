@@ -26,13 +26,19 @@ the coach which ones to trust.
    widens the situation and says which filter it dropped.
 2. **Next-match track record on every read.** Each read carries a label from the walk-forward test
    below ("Holds up", "Partly holds up", "Rarely holds up"), and the ranking uses it.
-3. **Situation matrix** for match prep: every buy type (and momentum) side by side, team against league.
-4. **Map view** of opening duels and plants for the situation, drawn from callout points (no game art) in the
-   minimap orientation players know, with callout names (`B Main`, `A Site`) instead of raw coordinates.
+3. **Tactical map** on the in-game minimap: smoothed heat zones (opening duels, opening utility or plants),
+   **probable routes** drawn as arrows between callouts (width = how often), and every opening duel and plant.
+   Routes come from the time order of each player's utility casts and opening duel in the first 40 s, because the
+   feed has no continuous movement.
+4. **Round replay**: all matching rounds played back together in 5-second steps, with a Play button and a time
+   slider, showing where utility lands in the round clock and where the first duel breaks out.
 5. **Opening utility** profiler: which agent casts which ability from where in the first 40 s, against other players
    of the same agent, on the same map and side.
-6. **Self-scout** mode for Cloud9 and Cloud9 GC: what opponents can read about us.
-7. **Printable HTML card** to hand to the staff.
+6. **Situation matrix** for match prep: every buy type (and momentum) side by side, team against league.
+7. **Self-scout** mode for Cloud9 and Cloud9 GC: what opponents can read about us.
+8. **Printable HTML card** to hand to the staff.
+
+![Tactical map](docs/img/2-tactical-map.png)
 
 ## The finding: which reads hold up
 
@@ -40,7 +46,7 @@ For every team, map and series in the corpus, we flagged the habits the app woul
 days, then checked the team's next series in the same situation. *Carryover* is the share of the edge over the league
 that survived.
 
-![Can I trust this?](docs/img/5-can-i-trust-this-.png)
+![Can I trust this?](docs/img/6-can-i-trust-this-.png)
 
 | Read type | Flags tested | Last 180 days | Next series | League | Carryover |
 |---|---:|---:|---:|---:|---:|
@@ -122,5 +128,8 @@ See [docs/JETBRAINS_WORKFLOW.md](docs/JETBRAINS_WORKFLOW.md).
 - Match data provided by GRID under the Sky's The Limit 2026 hackathon data license. **No GRID data, extract or cache
   is in this repository.** The app reads a local clone of the official starter repository and writes derived
   tables to the git-ignored `cache/` folder.
-- Callout names and coordinates are downloaded at build time from the community API at valorant-api.com.
+- Callout names, coordinates, minimaps and map splash art are downloaded at run time from the community API at
+  valorant-api.com into the ignored `cache/` folder; none of it is committed. The art belongs to Riot Games and is
+  used under Riot's fan-content policy for this free, non-commercial project. The sidebar toggle "Game map art"
+  switches to a callout-only board.
 - VALORANT is a trademark of Riot Games, Inc. This project is not endorsed by Riot Games or GRID.

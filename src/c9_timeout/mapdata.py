@@ -14,7 +14,10 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-from .config import CALLOUTS_FILE, CALLOUTS_URL
+from .config import CACHE_DIR, CALLOUTS_FILE, CALLOUTS_URL
+
+IMAGE_DIR = CACHE_DIR / "map_images"
+IMAGE_KINDS = ("display_icon", "splash", "list_icon")
 
 SITE_LETTERS = ("A", "B", "C")
 
@@ -38,6 +41,7 @@ class MapInfo:
     x_add: float
     y_mul: float
     y_add: float
+    images: tuple[tuple[str, str], ...] = ()  # (kind, url): minimap, splash art, banner
 
     def to_minimap(self, x: float, y: float) -> tuple[float, float]:
         if not self.x_mul:
@@ -58,6 +62,8 @@ def download_callouts(path: Path = CALLOUTS_FILE) -> Path:
             "x_add": m.get("xScalarToAdd") or 0,
             "y_mul": m.get("yMultiplier") or 0,
             "y_add": m.get("yScalarToAdd") or 0,
+            "images": {"display_icon": m.get("displayIcon"), "splash": m.get("splash"),
+                       "list_icon": m.get("listViewIcon")},
             "callouts": [
                 {
                     "region": c["regionName"],
@@ -93,7 +99,8 @@ def load_maps(path: str = str(CALLOUTS_FILE)) -> dict[str, MapInfo]:
             Callout(_label(c["region"], c["super_region"]), c["region"], c["super_region"], c["x"], c["y"])
             for c in m["callouts"]
         )
-        out[name] = MapInfo(name, callouts, m["x_mul"], m["x_add"], m["y_mul"], m["y_add"])
+        images = tuple((k, v) for k, v in (m.get("images") or {}).items() if v)
+        out[name] = MapInfo(name, callouts, m["x_mul"], m["x_add"], m["y_mul"], m["y_add"], images)
     return out
 
 
@@ -117,3 +124,23 @@ def site_of(info: MapInfo | None, x: float | None, y: float | None) -> str:
         return ""
     best = min(sites, key=lambda c: math.hypot(c.x - x, c.y - y))
     return best.super_region
+
+
+def map_image(info: MapInfo | None, kind: str = "display_icon") -> bytes | None:
+    """Map art from valorant-api.com, downloaded once into the ignored cache. None if offline."""
+    if info is None:
+        return None
+    url = dict(info.images).get(kind)
+    if not url:
+        return None
+    path = IMAGE_DIR / f"{info.name}-{kind}.png"
+    if not path.exists():
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "c9-timeout"})
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                data = resp.read()
+        except Exception:
+            return None
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    return path.read_bytes()

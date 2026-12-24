@@ -211,7 +211,7 @@ UI = {
     "more_reads": ("{n} more reads", "{n} lecturas más"),
     "counter": ("COUNTER", "RESPUESTA"),
     "counter_word": ("Counter", "Respuesta"),
-    "sample": ("{c} · {n} rounds", "{c} · {n} rondas"),
+    "sample": ("{c} · {n} rounds · {r} ({lo}–{hi})", "{c} · {n} rondas · {r} ({lo}–{hi})"),
     "next_match": ("{l}", "{l}"),
     "repeats": (" ({c:.0%} of the edge carries over)", " (se mantiene el {c:.0%} de la ventaja)"),
     "download": ("Download printable card (HTML)", "Descargar tarjeta imprimible (HTML)"),

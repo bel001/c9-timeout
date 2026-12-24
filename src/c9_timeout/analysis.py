@@ -413,6 +413,11 @@ class Read:
     def score(self) -> float:
         return abs(self.lift) * math.sqrt(self.n)
 
+    @property
+    def interval(self) -> tuple[float, float]:
+        """90% Wilson interval of the team rate: shows how loose a small sample really is."""
+        return wilson_low(self.k, self.n), wilson_high(self.k, self.n)
+
 
 def wilson_low(k: int, n: int, z: float = 1.64) -> float:
     if n == 0:
@@ -422,6 +427,17 @@ def wilson_low(k: int, n: int, z: float = 1.64) -> float:
     centre = p + z * z / (2 * n)
     margin = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
     return (centre - margin) / den
+
+
+def wilson_high(k: int, n: int, z: float = 1.64) -> float:
+    """Upper end of the Wilson interval; the mirror of wilson_low."""
+    if n == 0:
+        return 1.0
+    p = k / n
+    den = 1 + z * z / n
+    centre = p + z * z / (2 * n)
+    margin = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
+    return (centre + margin) / den
 
 
 def pct(x: float) -> str:

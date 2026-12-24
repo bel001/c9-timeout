@@ -1,5 +1,7 @@
 [English](README.md) · **Español**
 
+[![tests](https://github.com/bel001/c9-timeout/actions/workflows/tests.yml/badge.svg)](https://github.com/bel001/c9-timeout/actions/workflows/tests.yml)
+
 # C9 TIMEOUT
 
 > La versión de referencia es el [README en inglés](README.md). Esta es su traducción al español.
@@ -90,8 +92,8 @@ Los números de arriba provienen de `cache/backtest.json` tras una compilación 
 
 ## Pruébalo
 
-**Demo alojada (sin instalar):** <https://c9-timeout.streamlit.app>. La contraseña está en las instrucciones de prueba
-de Devpost. La demo funciona con
+**Demo alojada (sin instalar):** <https://c9-timeout.streamlit.app>. No hace falta contraseña. Si Streamlit muestra
+"This app has gone to sleep", pulsa "Yes, get this app back up" y espera unos 30 segundos. La demo funciona con
 `demo/bundle.json.gz`, un archivo solo con agregados para 25 equipos (Cloud9, Cloud9 GC y los equipos con más datos):
 tasas, conteos de rondas, cuadrículas de calor difuminadas, siluetas originales y rutas a nivel de zona. No contiene
 datos a nivel de evento (`tests/test_demo.py` y `build_demo.py` lo comprueban). Abre **Start here** y haz clic en uno

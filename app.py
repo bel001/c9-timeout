@@ -23,7 +23,7 @@ except ImportError:  # hosted without `pip install -e .`
     sys.path.insert(0, str(Path(__file__).parent / "src"))
 
 from c9_timeout import ui
-from c9_timeout.analysis import Situation, carryover_for, pct, rank_reads
+from c9_timeout.analysis import Read, Situation, carryover_for, pct, rank_reads
 from c9_timeout.backtest import load_backtest, trust_key, trust_label
 from c9_timeout.config import (
     BUILD_INFO_FILE, BUY_ORDER, CALLOUTS_FILE, CLOUD9_TEAM_NAMES, DATA_DIR, MOMENTUM_ORDER, OPENING_UTILITY_SECONDS,
@@ -263,9 +263,9 @@ def delta_pp(value: float | None, league: float | None) -> str:
     return t(lang, "delta_above" if diff > 0 else "delta_below", n=points)
 
 
-def conf_chip(conf: str, n: int) -> str:
-    cls = {"High": "good", "Medium": "mid", "Low": "bad"}[conf]
-    return f"<span class='chip {cls}'>{t(lang, 'sample', c=t(lang, 'conf_' + conf), n=n)}</span>"
+def conf_chip(rd: Read) -> str:
+    cls = {"High": "good", "Medium": "mid", "Low": "bad"}[rd.confidence]
+    return f"<span class='chip {cls}'>{ui.evidence_label(rd, lang)}</span>"
 
 
 # ------------------------------------------------------------------ Timeout card
@@ -342,7 +342,7 @@ with tab_card:
         for i, rd in enumerate(reads[:3 if compact else 4], 1):
             chip, key = trust_chip(rd.kind)
             h, e, c = rd.text(lang)
-            st.markdown(ui.read_card(i, rd.kind, h, e, c, conf_chip(rd.confidence, rd.n) + chip, key, lang=lang),
+            st.markdown(ui.read_card(i, rd.kind, h, e, c, conf_chip(rd) + chip, key, lang=lang),
                         unsafe_allow_html=True)
         if len(reads) > 4 and not compact:
             with st.expander(t(lang, "more_reads", n=len(reads) - 4)):

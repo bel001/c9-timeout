@@ -311,3 +311,23 @@ def test_wilson_and_trust():
     assert trust_key(0.2) == "partly"
     assert trust_key(0.05) == "rarely"
     assert trust_key(None) == "untested"
+
+
+def test_wilson_interval_and_evidence_label():
+    from c9_timeout.analysis import Read, wilson_high
+    from c9_timeout.report import timeout_card_html
+    from c9_timeout.ui import evidence_label
+
+    assert wilson_high(0, 0) == 1.0
+    assert wilson_low(6, 10) < 0.6 < wilson_high(6, 10)
+    assert wilson_high(50, 100) - wilson_low(50, 100) < wilson_high(5, 10) - wilson_low(5, 10)
+    assert abs((wilson_low(7, 10) + wilson_high(10 - 7, 10)) - 1) < 1e-9
+    rd = Read("site", "site", dict(site="A", k=34, n=56, share="61%", base="40%", others="B"), 34, 56, 34 / 56, 0.4)
+    lo, hi = rd.interval
+    assert lo < 34 / 56 < hi
+    en, es = evidence_label(rd, "en"), evidence_label(rd, "es")
+    assert "56 rounds" in en and "61% (" in en and en.endswith("%)")
+    assert "56 rondas" in es and "61% (" in es
+    assert f"({round(100 * lo)}–{round(100 * hi)}%)" in en
+    card = timeout_card_html("C9", "all", 56, [], [], [rd], None, "en")
+    assert en in card

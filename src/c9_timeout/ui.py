@@ -81,6 +81,13 @@ def esc(s) -> str:
     return html.escape(str(s))
 
 
+def evidence_label(read, lang: str) -> str:
+    """'Strong evidence · 56 rounds · 61% (50–71%)': the interval keeps small samples honest."""
+    lo, hi = read.interval
+    return t(lang, "sample", c=t(lang, "conf_" + read.confidence), n=read.n,
+             r=f"{round(100 * read.team_rate)}%", lo=round(100 * lo), hi=f"{round(100 * hi)}%")
+
+
 def hero(team: str, map_name: str, chips: list[str], kicker: str) -> str:
     style = "background:linear-gradient(120deg,#0e2a3d,#0b111c)"
     chip_html = "".join(f"<span class='chip'>{esc(c)}</span>" for c in chips)

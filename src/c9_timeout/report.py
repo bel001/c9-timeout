@@ -9,6 +9,7 @@ from .analysis import Read, carryover_for, pct
 from .backtest import trust_label
 from .config import RIOT_NOTICE
 from .i18n import t
+from .ui import evidence_label
 
 
 def timeout_card_html(team: str, situation_label: str, n: int, widened: list[str], stats: list[tuple[str, str]],
@@ -25,7 +26,7 @@ def timeout_card_html(team: str, situation_label: str, n: int, widened: list[str
             f"<div class='read'><div class='h'>{i}. {esc(headline)}</div>"
             f"<div class='e'>{esc(evidence)}</div>"
             f"<div class='c'>{esc(t(lang, 'counter_word'))}: {esc(counter)}</div>"
-            f"<div class='t'>{esc(t(lang, 'r_track', c=t(lang, 'conf_' + r.confidence), t=trust))}</div></div>"
+            f"<div class='t'>{esc(t(lang, 'r_track', c=evidence_label(r, lang), t=trust))}</div></div>"
         )
     if not read_html:
         read_html = f"<p>{esc(t(lang, 'r_none'))}</p>"

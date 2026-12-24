@@ -33,7 +33,7 @@ from c9_timeout.i18n import LANGS, kind_label, t, val
 from c9_timeout.mapdata import MapInfo, download_callouts, load_maps
 from c9_timeout.plots import operator_map, round_timeline, tactical_map, trust_chart, utility_map
 from c9_timeout.report import timeout_card_html
-from c9_timeout.source import BUNDLE_FILE, DemoSource, LiveSource
+from c9_timeout.source import BUNDLE_FILE, SOURCE_VERSION, DemoSource, LiveSource
 
 st.set_page_config(page_title="C9 TIMEOUT", page_icon="🕐", layout="wide")
 st.markdown(ui.CSS, unsafe_allow_html=True)
@@ -45,8 +45,15 @@ LIVE = ROUNDS_FILE.exists() and UTILITY_FILE.exists() and not FORCE_DEMO
 # ------------------------------------------------------------------ data
 
 
+def _cache_key() -> str:
+    """Change when code or data change, so a hot reload never keeps a stale source object."""
+    files = (ROUNDS_FILE, UTILITY_FILE) if LIVE else (BUNDLE_FILE,)
+    stamps = [(f.stat().st_mtime_ns, f.stat().st_size) for f in files if f.exists()]
+    return f"{SOURCE_VERSION}|{'live' if LIVE else 'demo'}|{stamps}"
+
+
 @st.cache_resource(show_spinner="Loading data ...")
-def get_source() -> LiveSource | DemoSource:
+def get_source(cache_key: str) -> LiveSource | DemoSource:
     if LIVE:
         return LiveSource(pd.read_parquet(ROUNDS_FILE), pd.read_parquet(UTILITY_FILE), get_maps())
     return DemoSource(BUNDLE_FILE)
@@ -80,7 +87,7 @@ def setup_guide() -> None:
 if not LIVE and not BUNDLE_FILE.exists():
     setup_guide()
 
-src = get_source()
+src = get_source(_cache_key())
 bt = (src.backtest if src.demo else load_backtest()) or {}
 carry = bt.get("carryover")
 scenarios = DemoSource(BUNDLE_FILE).scenarios if BUNDLE_FILE.exists() else []
@@ -192,12 +199,9 @@ with st.sidebar.expander(t(lang, "advanced")):
     if art:
         st.caption(t(lang, "art_notice"))
     compact = st.toggle(t(lang, "compact_mode"), value=False, help=t(lang, "compact_help"), key="compact")
-if isinstance(src, DemoSource):
-    info = src.map_info(mp)
-    if art or info is None:
-        info = get_maps().get(mp) or info
-else:
-    info = src.maps.get(mp)
+info = src.map_info(mp)
+if src.demo and (art or info is None):
+    info = get_maps().get(mp) or info
 map_shape = src.map_shape(mp)
 
 with st.sidebar.expander(t(lang, "data")):

@@ -29,6 +29,8 @@ from .mapdata import Callout, MapInfo
 from .silhouette import SHAPE_SIZE, build_all_shapes, shape_png, write_shapes
 
 BUNDLE_FILE = PROJECT_DIR / "demo" / "bundle.json.gz"
+# Bump when a source's interface changes: it invalidates objects cached across hot reloads.
+SOURCE_VERSION = "2"
 REPLAY_STEP, REPLAY_END = 5, 40
 TILE_KEYS = ("n", "win", "op_rate", "op_holders", "fk_won", "fk_time", "site_share", "plant_rate", "plant_time",
              "retake_win")
@@ -89,6 +91,9 @@ class LiveSource:
 
     def map_shape(self, mp: str) -> bytes | None:
         return _shape_image(self.shapes.get(mp))
+
+    def map_info(self, mp: str) -> MapInfo | None:
+        return self.maps.get(mp)
 
     # who and where
     def teams(self) -> pd.DataFrame:

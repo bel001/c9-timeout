@@ -1,3 +1,5 @@
+**English** · [Español](README.es.md)
+
 # C9 TIMEOUT
 
 **The 30-second opponent read for a tactical timeout, and an honest answer to "will it still be true next match?"**
@@ -82,7 +84,8 @@ The numbers above come from `cache/backtest.json` after a full build. They are a
 
 ## Try it
 
-**Hosted demo (no install):** see the link and password in the Devpost testing instructions. The demo runs on
+**Hosted demo (no install):** <https://c9-timeout.streamlit.app>. The password is in the Devpost testing
+instructions. The demo runs on
 `demo/bundle.json.gz`, an aggregates-only file for 25 teams (Cloud9, Cloud9 GC and the teams with the most data):
 rates, round counts, blurred heat grids, original silhouettes and zone-level routes. It contains no event-level data
 (`tests/test_demo.py` and `build_demo.py` check that). Open **Start here** and click one of the three cases.

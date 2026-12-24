@@ -1,4 +1,4 @@
-# Devpost submission
+﻿# Devpost submission
 
 ## Inspiration
 
@@ -36,7 +36,7 @@ The walk-forward backtest flags tendencies using the team's prior 180 days and t
 
 ## Testing instructions
 
-1. Open `<DEMO_URL>` and enter `<PASSWORD>`.
+1. Open `https://c9-timeout.streamlit.app` and enter `<PASSWORD>`.
 2. Open **Start here** and click one of the cases. Follow the video path below or explore the six tabs independently.
 3. To run the full version: install Git and `uv` (Python 3.12+), then run the same commands as in the [README](../README.md#run-it).
 

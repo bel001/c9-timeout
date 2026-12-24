@@ -252,12 +252,14 @@ def trust_chip(kind: str) -> tuple[str, str]:
 
 
 def delta_pp(value: float | None, league: float | None) -> str:
-    """Team minus league in points, with a symbol so colour is never the only cue."""
+    """Team minus league in plain words, with a symbol so colour is never the only cue."""
     if value is None or league is None or pd.isna(value) or pd.isna(league):
         return "–"
     diff = 100 * (value - league)
-    arrow = "▲" if diff >= 0.5 else "▼" if diff <= -0.5 else "■"
-    return f"{arrow} {abs(diff):.0f} pp"
+    points = round(abs(diff))
+    if points == 0:
+        return t(lang, "delta_same")
+    return t(lang, "delta_above" if diff > 0 else "delta_below", n=points)
 
 
 def conf_chip(conf: str, n: int) -> str:
@@ -415,8 +417,8 @@ with tab_operator:
         st.markdown(ui.section(t(lang, "operator_buy_section")), unsafe_allow_html=True)
         buy_rows = [{
             t(lang, "operator_buy"): val(lang, row["buy"]),
-            t(lang, "low_sample_flag"): "⚠" if row["rounds"] < 5 else "",
-            t(lang, "operator_team_op_rounds"): f'{row["op_rounds"]} / {row["rounds"]}',
+            t(lang, "operator_team_op_rounds"):
+                f'{row["op_rounds"]} / {row["rounds"]}' + (" ⚠" if row["rounds"] < 5 else ""),
             t(lang, "operator_team_rate"): row["rate"],
             t(lang, "operator_league_op_rounds"): f'{row["league_op_rounds"]} / {row["league_rounds"]}',
             t(lang, "operator_league_rate"): row["league_rate"],

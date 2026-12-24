@@ -7,4 +7,5 @@
 - Tests use synthetic data only (`tests/`). Run `uv run pytest -q` before committing; all must pass.
 - Keep the existing style: type hints, small functions, docstrings that explain why.
 - Commit with a clear message ending in `(built with Junie in JetBrains Air)` and push to `origin main`.
-- Never touch licenses, accounts or secrets.
+- Never touch licenses, accounts or secrets. Never write the demo password in the repo.
+- `README.md` (English) is the reference. Whenever `README.md` changes, update `README.es.md` (Spanish translation: same sections, tables, numbers, commands, links and images) in the same commit.

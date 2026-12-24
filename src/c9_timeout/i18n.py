@@ -82,7 +82,6 @@ UI = {
     "filter_since": ("since {d}", "desde {d}"),
     "low_sample_note": ("Rows marked ⚠ have fewer than {n} rounds: treat them as a hint, not a habit.",
                         "Las filas con ⚠ tienen menos de {n} rondas: tómalas como indicio, no como hábito."),
-    "low_sample_flag": ("Sample", "Muestra"),
     "map_layers_legend": ("Layers: heat = where the opening duels, utility or plants happen; lines = routes; "
                           "dots = duels and plants. Toggle them to declutter.",
                           "Capas: calor = dónde ocurren los duelos de apertura, la utilidad o las plantas; "
@@ -96,6 +95,9 @@ UI = {
                      "Timeout card compacta: las 3 lecturas principales, sin explicaciones."),
     "change_case": ("Change case", "Cambiar caso"),
     "delta_pp": ("vs league", "vs liga"),
+    "delta_above": ("▲ {n} points above league", "▲ {n} puntos por encima de la liga"),
+    "delta_below": ("▼ {n} points below", "▼ {n} puntos por debajo"),
+    "delta_same": ("= same as league", "= igual que la liga"),
     "low_data": ("low data", "pocos datos"),
     "map_pool_old_bundle": ("This demo bundle has no map-pool summary. Rebuild it with `uv run python build_demo.py`.",
                             "Este paquete demo no incluye el resumen del map pool. Vuelve a generarlo con `uv run python build_demo.py`."),

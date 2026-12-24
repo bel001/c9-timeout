@@ -30,6 +30,21 @@ def test_shape_closes_a_gap_in_the_square_in_the_minimap_frame() -> None:
     assert not mask[140, 65]
 
 
+def test_shape_drops_specks_fills_small_holes_and_smooths() -> None:
+    v, u = np.mgrid[40:120, 60:140]
+    observed = ~((v >= 78) & (v <= 80) & (u >= 98) & (u <= 100))
+    xs, ys = list(v[observed] + 0.5), list(u[observed] + 0.5)  # INFO maps game x to rows, y to columns
+    xs += [200.5, 201.5, 200.5]
+    ys += [200.5, 200.5, 201.5]
+    mask = build_shape(INFO, np.array(xs) / 256, np.array(ys) / 256)
+
+    assert not mask[190:215, 190:215].any()
+    assert mask[78:81, 98:101].all()
+    assert mask[50:110, 70:130].all()
+    edge = mask[80, 55:65] > 0
+    assert not edge[0] and edge[-1] and np.count_nonzero(np.diff(edge.astype(int))) == 1
+
+
 @pytest.mark.parametrize("size", [GRID, SHAPE_SIZE])
 def test_grid_pack_round_trip(size: int) -> None:
     mask = np.zeros((size, size), dtype=np.uint8)
@@ -67,11 +82,19 @@ def test_shape_png_and_board_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_shapes_use_the_whole_league_and_survive_both_sources(tmp_path: Path) -> None:
     rounds = pd.DataFrame({
-        "series_id": ["s1", "s1"], "game_id": ["g1", "g1"], "team_id": ["A", "B"],
-        "map": ["test", "test"], "fk_x": [0.2, 0.4], "fk_y": [0.3, 0.5],
+        "series_id": ["s1"] * 2, "game_id": ["g1"] * 2, "team_id": ["A", "B"],
+        "map": ["test"] * 2, "fk_x": [0.2, 0.4], "fk_y": [0.3, 0.5],
         "plant_x": [0.6, np.nan], "plant_y": [0.65, np.nan],
     })
-    utility = pd.DataFrame({"series_id": ["s1"], "game_id": ["g1"], "x": [0.7], "y": [0.8], "t": [90]})
+    near = np.linspace(-0.02, 0.02, 9)
+    ux, uy = np.meshgrid(0.7 + near, 0.8 + near)
+    rounds = pd.concat([rounds.assign(**{c: rounds[c] for c in rounds}),
+                        pd.DataFrame({"series_id": "s1", "game_id": "g1", "team_id": "A", "map": "test",
+                                      "fk_x": np.repeat([0.2, 0.4], 81) + np.tile(ux.ravel() - 0.7, 2),
+                                      "fk_y": np.repeat([0.3, 0.5], 81) + np.tile(uy.ravel() - 0.8, 2),
+                                      "plant_x": np.tile(0.6 + ux.ravel() - 0.7, 2),
+                                      "plant_y": np.tile(0.65 + uy.ravel() - 0.8, 2)})], ignore_index=True)
+    utility = pd.DataFrame({"series_id": "s1", "game_id": "g1", "x": ux.ravel(), "y": uy.ravel(), "t": 90})
     maps = {"test": INFO}
     shapes = build_all_shapes(rounds, utility, maps)
     mask = unpack(shapes["test"], size=SHAPE_SIZE)

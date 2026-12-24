@@ -143,8 +143,13 @@ def build(n_teams: int, workers: int) -> dict:
     return bundle
 
 
+MIN_TELLS, STRONG_CUE = 2, 8
+
+
 def pick_scenarios(bundle: dict) -> list[dict]:
-    """Three one-click demo cases with several reads, at least one of a kind that holds up next match."""
+    """Three one-click demo cases with several reads, at least one of a kind that holds up next match.
+
+    Attack and self-scout cases also need at least MIN_TELLS early tells (preferably with n_cue >= STRONG_CUE)."""
     carry = (bundle.get("backtest") or {}).get("carryover") or {}
     holds = carryover_for_kinds(carry, min_carry=0.4)
     names = {t["team_id"]: t["name"] for t in bundle["teams"]}
@@ -163,15 +168,22 @@ def pick_scenarios(bundle: dict) -> list[dict]:
             played = bundle["window"][f"{tid}|{mp}"]["maps"]
             if played < 4:
                 continue
+            tells = tm.get("tells") or []
+            if side == "attacker" and len(tells) < MIN_TELLS:
+                continue  # the attack cases must always show Early tells
+            strong = sum(1 for x in tells if x["n_cue"] >= STRONG_CUE)
             score = len(c["reads"]) + len(kinds) + (2 if "operator" in kinds else 0) + min(played, 10) / 2
-            cands.append((score, tid, mp, side, b))
-    cands.sort(reverse=True)
+            cands.append((score, tid, mp, side, b, strong))
+    cands.sort(key=lambda x: x[0], reverse=True)
+    # Prefer cases whose tells are well sampled, and Cloud9 on Lotus attacking for the self-scout case.
+    cands.sort(key=lambda x: (x[2] == "Lotus" and x[3] == "attacker" and x[1] in c9, min(x[5], 3)), reverse=True)
+    cands = [x[:5] for x in cands]
     out, used = [], set()
     wanted = [("scout", "attacker"), ("scout", "defender"), ("self", None)]
     for mode, side in wanted:
         for score, tid, mp, sd, b in cands:
             is_c9 = tid in c9
-            if (mode == "self") != is_c9 or (side and sd != side) or tid in used:
+            if (mode == "self") != is_c9 or (side and sd != side) or tid in used or (mode == "self" and sd != "attacker"):
                 continue
             out.append({"mode": mode, "team_id": tid, "team": names[tid], "map": mp, "side": sd, "buy": b})
             used.add(tid)

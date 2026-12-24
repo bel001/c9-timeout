@@ -24,7 +24,8 @@ the coach which ones to trust.
 ## What TIMEOUT does
 
 1. **Timeout Card.** (When the opponent attacks, an **Early tells** section lists first-15-second cues that
-   predict their plant site, also marked on the Tactical map.) Enter what you see at the timeout: their side, round, score, buy type and recent results. The
+   predict their plant site, also marked on the Tactical map. A **What changed recently** section flags habits that shifted by 20+ points in the
+   team's last 2 series on the map versus the rest of the window, which may mean a new strategy or roster.) Enter what you see at the timeout: their side, round, score, buy type and recent results. The
    card shows what this team does *in that exact situation*: win rate, Operator chance and holder, first-duel
    result, plant site split or weakest retake. Below that are up to four ranked reads, each with a counter-plan.
    Every number shows its sample size and the league rate in the same situation. If there are too few rounds, the card

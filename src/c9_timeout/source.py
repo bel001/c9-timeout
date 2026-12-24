@@ -20,8 +20,9 @@ from pathlib import Path
 import pandas as pd
 
 from .analysis import (
-    TELL_COLUMNS, Read, Situation, build_reads, early_tells as analyze_early_tells, match_situation, opening_utility,
-    operator_profile as analyze_operator_profile, profile, routes, situation_matrix,
+    CHANGE_COLUMNS, TELL_COLUMNS, Read, Situation, build_reads, early_tells as analyze_early_tells, match_situation,
+    opening_utility, operator_profile as analyze_operator_profile, profile, recent_changes as analyze_recent_changes,
+    routes, situation_matrix,
     weapon_buy_profile as analyze_weapon_buy_profile,
 )
 from .config import CLOUD9_TEAM_NAMES, MAP_SHAPES_FILE, OPENING_UTILITY_SECONDS, PROJECT_DIR
@@ -31,7 +32,7 @@ from .silhouette import SHAPE_SIZE, build_all_shapes, shape_png, write_shapes
 
 BUNDLE_FILE = PROJECT_DIR / "demo" / "bundle.json.gz"
 # Bump when a source's interface changes: it invalidates objects cached across hot reloads.
-SOURCE_VERSION = "3"
+SOURCE_VERSION = "4"
 REPLAY_STEP, REPLAY_END = 5, 40
 TILE_KEYS = ("n", "win", "op_rate", "op_holders", "fk_won", "fk_time", "site_share", "plant_rate", "plant_time",
              "retake_win")
@@ -182,6 +183,12 @@ class LiveSource:
             rows = rows[rows["date"] >= since]
         return analyze_early_tells(rows, self.ut)
 
+    def recent_changes(self, team_id: str, mp: str, side: str, since: str) -> pd.DataFrame:
+        rows = self.df[(self.df["team_id"] == team_id) & (self.df["map"] == mp) & (self.df["side"] == side)]
+        if since:
+            rows = rows[rows["date"] >= since]
+        return analyze_recent_changes(rows, self.ut)
+
     def weapon_buy_profile(self, team_id: str, mp: str, side: str, since: str) -> dict | None:
         base = self.df[(self.df["map"] == mp) & (self.df["side"] == side)]
         team = base[base["team_id"] == team_id]
@@ -322,6 +329,11 @@ class DemoSource:
         """Stored only under the attacker key; bundles built before this feature have none."""
         rows = self._tm(Situation(team_id, mp, "attacker")).get("tells") or []
         return pd.DataFrame(rows, columns=TELL_COLUMNS)
+
+    def recent_changes(self, team_id: str, mp: str, side: str, since: str) -> pd.DataFrame:
+        """Stored per team|map|side; bundles built before this feature have none."""
+        rows = self._tm(Situation(team_id, mp, side)).get("changes") or []
+        return pd.DataFrame(rows, columns=CHANGE_COLUMNS)
 
     def weapon_buy_profile(self, team_id: str, mp: str, side: str, since: str) -> dict | None:
         return self._tm(Situation(team_id, mp, side)).get("weapon_buys")

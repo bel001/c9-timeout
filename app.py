@@ -363,6 +363,14 @@ with tab_card:
                 st.markdown(ui.read_card(i, "tell", h, e, c, conf_chip(tell_read) + tell_chip, tell_key, lang=lang),
                             unsafe_allow_html=True)
 
+        st.markdown(ui.section(t(lang, "changes_title")), unsafe_allow_html=True)
+        st.caption(t(lang, "changes_note"))
+        changes = src.recent_changes(team_id, mp, side, since_s)
+        if changes.empty:
+            st.info(t(lang, "changes_none"))
+        for row in changes.to_dict("records"):
+            st.markdown(f"- {ui.change_text(row, lang)}")
+
         stats = [(t(lang, "t_win"), pct(tp["win"])),
                  ("Operator", pct(tp["op_rate"]) + (f" ({holder})" if holder else "")),
                  (t(lang, "t_fk"), pct(tp["fk_won"])), (t(lang, "r_rounds"), str(tp["n"]))]

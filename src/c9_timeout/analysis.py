@@ -500,6 +500,83 @@ def early_tells(rows: pd.DataFrame, utility: pd.DataFrame, seconds: int = TELL_S
     return rank_tells(tell_cues(rows, utility, seconds), share)
 
 
+RECENT_SERIES, RECENT_MIN_ROUNDS, RECENT_MIN_SHIFT, RECENT_TOP = 2, 8, 0.20, 4
+CHANGE_COLUMNS = ["kind", "agent", "ability", "zone", "site", "k_recent", "n_recent", "k_prior", "n_prior", "shift"]
+
+
+def _split_recent(rows: pd.DataFrame, series: int) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Last `series` series (by date, then id) versus every earlier round of the window."""
+    order = rows.groupby("series_id")["date"].min().reset_index().sort_values(["date", "series_id"])
+    recent_ids = set(order["series_id"].tail(series))
+    mask = rows["series_id"].isin(recent_ids)
+    return rows[mask], rows[~mask]
+
+
+def _shift_items(counts: dict, kind: str, parts: tuple[tuple[int, dict], tuple[int, dict]],
+                 min_rounds: int, min_shift: float) -> list[dict]:
+    """Compare per-item counts between the recent part and the prior part; keep shifts of at least min_shift."""
+    (n_new, new), (n_old, old) = parts
+    if n_new < min_rounds or n_old < min_rounds:
+        return []
+    out = []
+    for key in set(new) | set(old):
+        k_new, k_old = new.get(key, 0), old.get(key, 0)
+        shift = k_new / n_new - k_old / n_old
+        if abs(shift) >= min_shift - 1e-9:
+            out.append({"kind": kind, **counts[key], "k_recent": k_new, "n_recent": n_new,
+                        "k_prior": k_old, "n_prior": n_old, "shift": shift})
+    return out
+
+
+def _count_by(df: pd.DataFrame, cols: list[str]) -> dict:
+    return {key if isinstance(key, tuple) else (key,): int(n) for key, n in df.groupby(cols).size().items()}
+
+
+def recent_changes(rows: pd.DataFrame, utility: pd.DataFrame, series: int = RECENT_SERIES,
+                   min_rounds: int = RECENT_MIN_ROUNDS, min_shift: float = RECENT_MIN_SHIFT,
+                   top: int = RECENT_TOP) -> pd.DataFrame:
+    """What the team does differently in its last `series` series on this map versus the rest of the window.
+
+    A new strategy or roster shows up here before it moves the long-run averages, so a habit that just
+    appeared or vanished is a better bet than the window average. `rows` are one team's rounds on one map
+    and side. Compares Operator buys, plant-site shares (attack), retake wins by site (defense) and the
+    opening-utility combos; each side of a comparison needs `min_rounds` rounds."""
+    empty = pd.DataFrame(columns=CHANGE_COLUMNS)
+    if rows.empty or rows["series_id"].nunique() < 2:
+        return empty
+    new, old = _split_recent(rows, series)
+    if new.empty or old.empty:
+        return empty
+    items: list[dict] = []
+    op = [(len(p), {(True,): int((p["n_op"] > 0).sum())}) for p in (new, old)]
+    items += _shift_items({(True,): {}}, "operator", (op[0], op[1]), min_rounds, min_shift)
+    side = rows["side"].iloc[0]
+    if side == "attacker":
+        pl = [p[p["planted"] & p["plant_site"].ne("")] for p in (new, old)]
+        c = [_count_by(p, ["plant_site"]) if len(p) else {} for p in pl]
+        meta = {k: {"site": k[0]} for k in set(c[0]) | set(c[1])}
+        items += _shift_items(meta, "site", ((len(pl[0]), c[0]), (len(pl[1]), c[1])), min_rounds, min_shift)
+    else:
+        hit = [p[p["enemy_planted"] & p["plant_site"].ne("")] for p in (new, old)]
+        for site in sorted(set(hit[0]["plant_site"]) | set(hit[1]["plant_site"])):
+            g = [h[h["plant_site"] == site] for h in hit]
+            items += _shift_items({(True,): {"site": site}}, "retake",
+                                  ((len(g[0]), {(True,): int(g[0]["won"].sum())}),
+                                   (len(g[1]), {(True,): int(g[1]["won"].sum())})), min_rounds, min_shift)
+    keys = ["series_id", "game_id", "round", "team_id"]
+    combo = ["agent", "ability", "zone"]
+    casts = [utility.merge(p[keys], on=keys)[keys + combo].drop_duplicates() for p in (new, old)]
+    c = [_count_by(u, combo) if len(u) else {} for u in casts]
+    meta = {k: dict(zip(combo, k)) for k in set(c[0]) | set(c[1])}
+    items += _shift_items(meta, "utility", ((len(new), c[0]), (len(old), c[1])), min_rounds, min_shift)
+    if not items:
+        return empty
+    out = pd.DataFrame(items).reindex(columns=CHANGE_COLUMNS)
+    out[["agent", "ability", "zone", "site"]] = out[["agent", "ability", "zone", "site"]].fillna("")
+    out = out.assign(score=out["shift"].abs() * out[["n_recent", "n_prior"]].min(axis=1) ** 0.5)
+    return out.sort_values("score", ascending=False).head(top)[CHANGE_COLUMNS].reset_index(drop=True)
+
+
 # Reads whose kind was not tested directly borrow the closest tested kind.
 TRUST_KIND = {"weak": "danger"}
 

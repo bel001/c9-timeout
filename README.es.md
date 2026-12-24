@@ -26,7 +26,8 @@ Nadie le dice al entrenador en cuáles confiar.
 ## Qué hace TIMEOUT
 
 1. **Timeout Card.** (Cuando el rival ataca, la sección **Early tells** lista indicios de los primeros 15 segundos
-   que predicen su sitio de planta, también marcados en el Tactical map.) Introduce lo que ves en el tiempo muerto: su lado, la ronda, el marcador, el tipo de compra y los
+   que predicen su sitio de planta, también marcados en el Tactical map. La sección **What changed recently** marca hábitos que cambiaron 20+ puntos en las
+   últimas 2 series del equipo en el mapa frente al resto del periodo, lo que puede indicar una estrategia o plantilla nueva.) Introduce lo que ves en el tiempo muerto: su lado, la ronda, el marcador, el tipo de compra y los
    resultados recientes. La tarjeta muestra lo que este equipo hace *en esa situación exacta*: porcentaje de victorias,
    probabilidad de Operator y quién lo lleva, resultado del primer duelo, reparto de plantas por sitio o la retoma más
    débil. Debajo hay hasta cuatro lecturas ordenadas, cada una con un contraplán. Cada número muestra su tamaño de

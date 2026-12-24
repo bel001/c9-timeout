@@ -97,6 +97,7 @@ def team_block(tid: str) -> dict:
             out["data"][f"{tid}|{mp}|{side}"] = {
                 "cards": cards, "combo": combo, "layers": layers,
                 **({"tells": tells.to_dict("records")} if tells is not None else {}),
+                "changes": src.recent_changes(tid, mp, side, since).to_dict("records"),
                 "operator": src.operator_profile(tid, mp, side, since),
                 "weapon_buys": src.weapon_buy_profile(tid, mp, side, since),
                 "utility": src.utility_table(tid, mp, side, since).to_dict("records"),

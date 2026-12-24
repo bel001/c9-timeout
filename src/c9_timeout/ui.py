@@ -92,6 +92,15 @@ def clock(seconds: float) -> str:
     return f"{int(seconds) // 60}:{int(seconds) % 60:02d}"
 
 
+def change_text(row: dict, lang: str) -> str:
+    """One line like 'New: Op bought in 7/9 recent rounds (was 3/24)' for a row of analysis.recent_changes."""
+    body = t(lang, "chg_" + row["kind"], agent=str(row["agent"]).title(),
+             ability=str(row["ability"]).replace("-", " "), zone=row["zone"], site=row["site"],
+             k=row["k_recent"], n=row["n_recent"], k0=row["k_prior"], n0=row["n_prior"])
+    word = t(lang, "chg_new" if row["shift"] > 0 else "chg_dropped")
+    return f"{word}: {body}"
+
+
 def tell_parts(row: dict, lang: str) -> tuple[str, str, str]:
     """Headline, evidence and counter for one early tell (a row of analysis.early_tells)."""
     when = clock(row["median_t"])

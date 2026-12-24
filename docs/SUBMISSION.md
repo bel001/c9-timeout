@@ -34,6 +34,10 @@ C9 TIMEOUT reduces the GRID event feed to one row per team-round after applying 
 
 The walk-forward backtest flags tendencies using the team's prior 180 days and tests them in its next series. Carryover reports the fraction of the historical edge over the league that survives. This separates relatively repeatable utility, Operator and in-round early-tell habits (the tell baseline is the league's site share, a looser bar) from less stable site choices and duel locations, giving coaches a way to prioritize counters. The hosted demo ships only aggregates, including map silhouettes drawn from combined position occupancy, not event rows or player tracks.
 
+## Demo video
+
+https://www.youtube.com/watch?v=E2rq9wgL-0Y
+
 ## Testing instructions
 
 1. Open `https://c9-timeout.streamlit.app` directly; no password is needed. If Streamlit shows "This app has gone to sleep", click "Yes, get this app back up" and wait about 30 seconds.

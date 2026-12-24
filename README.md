@@ -92,6 +92,8 @@ The numbers above come from `cache/backtest.json` after a full build. They are a
 
 ## Try it
 
+**Demo video (2:45):** <https://www.youtube.com/watch?v=E2rq9wgL-0Y>
+
 **Hosted demo (no install):** <https://c9-timeout.streamlit.app>. No password is needed. If Streamlit shows
 "This app has gone to sleep", click "Yes, get this app back up" and wait about 30 seconds. The demo runs on
 `demo/bundle.json.gz`, an aggregates-only file for 25 teams (Cloud9, Cloud9 GC and the teams with the most data):

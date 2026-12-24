@@ -105,19 +105,11 @@ UI = {
     "since": ("Use matches since", "Usar partidos desde"),
     "since_help": ("Default: the 180 days before their latest match, to follow the current roster.",
                    "Por defecto: los 180 días antes de su último partido, para seguir al roster actual."),
-    "art": ("Game map art", "Arte del mapa"),
-    "art_help": ("Off: original map generated from the match data. On: Riot's minimap and splash art (fan-content policy).",
-                 "Desactivado: mapa original generado a partir de los datos de partidas. "
-                 "Activado: minimapa e imagen de portada de Riot (política de contenido de fans)."),
-    "art_notice": ("C9 TIMEOUT was created under Riot Games' \"Legal Jibber Jabber\" policy using assets owned by "
-                   "Riot Games. Riot Games does not endorse or sponsor this project.",
-                   "C9 TIMEOUT se creó bajo la política \"Legal Jibber Jabber\" de Riot Games con recursos de su "
-                   "propiedad. Riot Games no avala ni patrocina este proyecto."),
     "data": ("Data", "Datos"),
     "data_caption": ("{series} series · {rounds:,} team-rounds · {teams} teams · {casts:,} opening casts. "
-                     "Match data provided by GRID. Callouts and map art from valorant-api.com. VALORANT © Riot Games.",
+                     "Match data provided by GRID. Callout names and coordinates from valorant-api.com. VALORANT © Riot Games.",
                      "{series} series · {rounds:,} rondas-equipo · {teams} equipos · {casts:,} habilidades iniciales. "
-                     "Datos de partidos de GRID. Zonas y arte de mapas de valorant-api.com. VALORANT © Riot Games."),
+                     "Datos de partidos de GRID. Nombres y coordenadas de zonas de valorant-api.com. VALORANT © Riot Games."),
     # hero
     "kick_scout": ("OPPONENT SCOUTING REPORT", "INFORME DE SCOUTING DEL RIVAL"),
     "kick_self": ("SELF-SCOUT · CLOUD9", "AUTO-SCOUT · CLOUD9"),
@@ -241,7 +233,6 @@ UI = {
     "heat_off": ("Off", "Apagado"),
     "routes": ("Routes", "Rutas"),
     "duels_plants": ("Duels & plants", "Duelos y plantes"),
-    "callouts": ("Callouts", "Zonas"),
     "no_situation": ("No rounds in this situation.", "No hay rondas en esta situación."),
     "top_routes": ("Top routes", "Rutas principales"),
     "few_moves": ("Not enough tracked moves.", "No hay suficientes movimientos registrados."),

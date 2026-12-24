@@ -160,11 +160,9 @@ See [docs/JETBRAINS_WORKFLOW.md](docs/JETBRAINS_WORKFLOW.md).
 - Match data provided by GRID under the Sky's The Limit 2026 hackathon data license. **No GRID data, extract or cache
   is in this repository.** The app reads a local clone of the official starter repository and writes derived
   tables to the git-ignored `cache/` folder.
-- The default map is an original drawing generated from aggregated player positions across the league, with
-  callout labels from the community API at valorant-api.com. The demo bundles the silhouettes and static label
-  positions, not Riot images or individual player positions.
-- Riot minimaps and splash art are optional and off by default. Turning on **Game map art** shows Riot's notice;
-  any downloaded images stay in the ignored `cache/` folder. The art belongs to Riot Games.
+- Maps are original drawings generated from aggregated player positions across the league. No Riot artwork is used or downloaded;
+  only callout names and coordinates come from valorant-api.com. The demo bundles the silhouettes and static label
+  positions, not individual player positions.
 - The MIT license covers the code only. The GRID match data is not part of this repository and is licensed separately.
 - Not endorsed by GRID.
 - C9 TIMEOUT isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.

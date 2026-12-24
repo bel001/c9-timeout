@@ -17,11 +17,11 @@ doesn't record one.
 | Measure retake carryover | Added a walk-forward retake result and exposed it on the card. | Flag site-specific weaknesses after at least five plants and a 12-point win-rate gap. | `tests/test_core.py` checks the losing-round comparison after a plant. |
 | Summarize the map pool | Counted games by final round and added the sidebar and demo values. | Keep maps with fewer than three games visible and mark them as low data. | `tests/test_core.py` checks final-round results, the date filter and bundle values. |
 | Compare weapon buys | Recorded primary weapons during parsing and aggregated weapon shares, double-sniper and shotgun rates. | Rebuild the cache after the parser schema changed, and compare with the league by buy type. | Parser and core tests check the stored loadout, buy rates and both sources. |
-| Default to original maps | Built league-wide silhouettes and wired them into Tactical map, Replay, Opening utility and Operator. | Keep Riot imagery opt-in; preserve the plotting frame and verify the no-art fallback. | `tests/test_silhouette.py` checks occupancy, PNG pixels, alignment and live/demo loading. |
+| Default to original maps | Built league-wide silhouettes and wired them into Tactical map, Replay, Opening utility and Operator. | Keep Riot imagery out of the app; preserve the plotting frame. | `tests/test_silhouette.py` checks occupancy, PNG pixels, alignment and live/demo loading. |
 | Prepare the release | Applied inspection fixes, wrote the submission docs and added project rules for staging and building. | Don't change behavior in the inspection pass; match docs to the cache, check the staged paths and validate the demo. | `uv run pytest -q` and the demo smoke check cover the final release together. |
 
 Release verification: `uv run pytest -q` passed all 31 tests, and the forced-demo smoke check rendered the six tabs
-and Replay with game art off.
+and Replay with the generated maps.
 
 ## What I learned
 

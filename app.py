@@ -195,12 +195,9 @@ with st.sidebar.expander(t(lang, "map_pool_title"), expanded=True):
                        f"{t(lang, 'map_pool_win_rate', rate=pct(entry['win_rate']))}{low_data}  \n"
                        f"`{'█' * filled}{'░' * (10 - filled)}`")
 with st.sidebar.expander(t(lang, "advanced")):
-    art = st.toggle(t(lang, "art"), value=False, help=t(lang, "art_help"), key="game_map_art")
-    if art:
-        st.caption(t(lang, "art_notice"))
     compact = st.toggle(t(lang, "compact_mode"), value=False, help=t(lang, "compact_help"), key="compact")
 info = src.map_info(mp)
-if src.demo and (art or info is None):
+if src.demo and info is None:
     info = get_maps().get(mp) or info
 map_shape = src.map_shape(mp)
 
@@ -217,7 +214,7 @@ st.sidebar.markdown(f"<div class='legal'>{RIOT_NOTICE}</div>", unsafe_allow_html
 
 chips = [t(lang, "chip_maps", n=win["maps"]), t(lang, "chip_record", w=win["wins"], l=win["maps"] - win["wins"]),
          t(lang, "chip_rounds", n=win["rounds"]), t(lang, "chip_last", d=win["last"])]
-st.markdown(ui.hero(team_name, mp.title(), info, chips, t(lang, "kick_self" if self_scout else "kick_scout"), art=art),
+st.markdown(ui.hero(team_name, mp.title(), chips, t(lang, "kick_self" if self_scout else "kick_scout")),
             unsafe_allow_html=True)
 
 # ------------------------------------------------------------------ start here
@@ -369,13 +366,13 @@ with tab_map:
         st.warning(t(lang, "no_situation"))
     else:
         layers = src.layers(eff, card)
-        a, b, c, d, e = st.columns([1.1, 2.3, 1, 1, 1])
+        a, b, c, d = st.columns([1.1, 2.3, 1, 1])
         view = a.segmented_control(t(lang, "view"), ["map", "replay"], default="map", key="view",
                                    format_func=lambda view_option: t(lang, "view_" + view_option)) or "map"
         if view == "replay":
             st.caption(t(lang, "replay_caption"))
             st.markdown(ui.section(f"{team_name} · {sit_label}"), unsafe_allow_html=True)
-            st.plotly_chart(round_timeline(layers["replay"], info, art=art, lang=lang, shape_png=map_shape),
+            st.plotly_chart(round_timeline(layers["replay"], info, lang=lang, shape_png=map_shape),
                             width="stretch",
                             config={"displaylogo": False})
         else:
@@ -386,12 +383,11 @@ with tab_map:
                                        format_func=lambda heat_option: t(lang, heat_keys[heat_option])) or "off"
             show_routes = c.toggle(t(lang, "routes"), value=True)
             show_points = d.toggle(t(lang, "duels_plants"), value=True, disabled=layers["points"] is None)
-            labels = e.toggle(t(lang, "callouts"), value=not art, disabled=not art)
             left, right = st.columns([3.2, 1])
             with left:
                 fig = tactical_map(info, f"{team_name} · {sit_label}", side, layers["heat"],
                                    None if heat == "off" else heat, layers["routes"] if show_routes else None,
-                                   layers["points"] if show_points else None, labels, art, lang=lang,
+                                   layers["points"] if show_points else None, lang=lang,
                                    shape_png=map_shape)
                 st.plotly_chart(fig, width="stretch", config={"scrollZoom": True, "displaylogo": False})
             with right:
@@ -485,7 +481,7 @@ with tab_operator:
                 t(lang, "operator_duels_lost"): row["lost"],
             } for row in operator["zones"]])
             st.dataframe(zone_table, hide_index=True, width="stretch")
-            st.plotly_chart(operator_map(operator["zones"], info, art=art, lang=lang, shape_png=map_shape),
+            st.plotly_chart(operator_map(operator["zones"], info, lang=lang, shape_png=map_shape),
                             width="stretch", config={"displaylogo": False})
         else:
             st.caption(t(lang, "operator_no_zones"))
@@ -556,7 +552,7 @@ with tab_util:
             pick = st.multiselect(t(lang, "agents_on_map"), agents, default=agents[:2], format_func=str.title)
             usit = Situation(team_id, mp, side, since=since_s)
             st.plotly_chart(utility_map(team_u[team_u["agent"].isin(pick)], info,
-                                        t(lang, "util_title", label=usit.label(lang)), art=art, lang=lang,
+                                        t(lang, "util_title", label=usit.label(lang)), lang=lang,
                                         shape_png=map_shape),
                             width="stretch", config={"scrollZoom": True, "displaylogo": False})
         st.caption(t(lang, "util_note", l=trust_label(carryover_for("utility", carry), lang)))

@@ -53,7 +53,7 @@ def test_grid_pack_round_trip(size: int) -> None:
     assert np.array_equal(unpack(pack(mask, **args), **args), mask)
 
 
-def test_shape_png_and_board_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_shape_png_and_board() -> None:
     mask = np.zeros((256, 256), dtype=np.uint8)
     mask[10:60, 10:60] = 255
     png = shape_png(mask)
@@ -63,17 +63,7 @@ def test_shape_png_and_board_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
         assert im.getpixel((30, 30)) == (42, 51, 70, 255)
         assert im.getpixel((10, 30)) == (0, 174, 239, 153)
 
-    calls = []
-
-    def missing_art(info: MapInfo) -> None:
-        calls.append(info)
-
-    monkeypatch.setattr("c9_timeout.plots.map_image", missing_art)
-    default = board(INFO, labels=False, shape_png=png)
-    assert not calls
-    fallback = board(INFO, labels=False, art=True, shape_png=png)
-    assert calls == [INFO]
-    assert default.layout.images == fallback.layout.images
+    default = board(INFO, shape_png=png)
     image, = default.layout.images
     assert (image.x, image.y, image.sizex, image.sizey) == (0, 0, 1, 1)
     assert tuple(default.layout.yaxis.range) == (1, 0)

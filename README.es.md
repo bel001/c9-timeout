@@ -171,12 +171,9 @@ Consulta [docs/JETBRAINS_WORKFLOW.md](docs/JETBRAINS_WORKFLOW.md).
 - Datos de partidos proporcionados por GRID bajo la licencia de datos del hackathon Sky's The Limit 2026. **En este
   repositorio no hay datos de GRID, extractos ni caché.** La app lee un clon local del repositorio inicial oficial y
   escribe las tablas derivadas en la carpeta `cache/`, ignorada por git.
-- El mapa predeterminado es un dibujo original generado a partir de posiciones agregadas de jugadores de toda la liga,
-  con etiquetas de callouts de la API comunitaria de valorant-api.com. La demo incluye las siluetas y posiciones
-  estáticas de las etiquetas, no imágenes de Riot ni posiciones individuales de jugadores.
-- Los minimapas y el arte splash de Riot son opcionales y están desactivados por defecto. Al activar **Game map art**
-  se muestra el aviso de Riot; las imágenes descargadas permanecen en la carpeta `cache/`, ignorada por git. El arte
-  pertenece a Riot Games.
+- Los mapas son dibujos originales generados a partir de posiciones agregadas de jugadores de toda la liga. No se usa ni se descarga
+  arte de Riot; solo los nombres y coordenadas de las zonas vienen de valorant-api.com. La demo incluye las siluetas y posiciones
+  estáticas de las etiquetas, no posiciones individuales de jugadores.
 - La licencia MIT cubre solo el código. Los datos de partidos de GRID no forman parte de este repositorio y tienen una
   licencia aparte.
 - No está respaldado por GRID.

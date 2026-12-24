@@ -2,14 +2,10 @@
 
 from __future__ import annotations
 
-import base64
 import html
-import io
 import math
-from functools import lru_cache
 
 from .i18n import kind_tag, t
-from .mapdata import MapInfo, map_image
 
 CSS = """
 <style>
@@ -85,28 +81,8 @@ def esc(s) -> str:
     return html.escape(str(s))
 
 
-@lru_cache(maxsize=32)
-def _banner_uri(map_name: str, info: MapInfo | None) -> str:
-    """Splash art, downscaled to a small JPEG so the page stays light."""
-    raw = map_image(info, "splash") or map_image(info, "list_icon")
-    if not raw:
-        return ""
-    try:
-        from PIL import Image
-
-        im = Image.open(io.BytesIO(raw)).convert("RGB")
-        im.thumbnail((1400, 800))
-        buf = io.BytesIO()
-        im.save(buf, "JPEG", quality=72)
-        raw, mime = buf.getvalue(), "jpeg"
-    except Exception:
-        mime = "png"
-    return f"data:image/{mime};base64," + base64.b64encode(raw).decode()
-
-
-def hero(team: str, map_name: str, info: MapInfo | None, chips: list[str], kicker: str, art: bool = False) -> str:
-    bg = _banner_uri(map_name, info) if art else ""
-    style = f"background-image:url('{bg}')" if bg else "background:linear-gradient(120deg,#0e2a3d,#0b111c)"
+def hero(team: str, map_name: str, chips: list[str], kicker: str) -> str:
+    style = "background:linear-gradient(120deg,#0e2a3d,#0b111c)"
     chip_html = "".join(f"<span class='chip'>{esc(c)}</span>" for c in chips)
     return (f"<div class='hero' style=\"{style}\"><div class='in'>"
             f"<div class='kick'><span class='live'></span>{esc(kicker)}</div>"

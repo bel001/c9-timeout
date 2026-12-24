@@ -11,6 +11,7 @@ substring check before JSON parsing, and only the events listed in WANTED are re
 
 from __future__ import annotations
 
+import io
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -61,7 +62,8 @@ def buy_class(round_no: int, loadout: float) -> str:
 
 
 def read_jsonl_zst(path: Path, wanted: tuple[bytes, ...] | None = None) -> Iterator[dict]:
-    with zstd.open(path, "rb") as fh:
+    # BufferedReader: the zstandard package's raw reader can't iterate lines (the 3.14 stdlib one can).
+    with zstd.open(path, "rb") as raw, io.BufferedReader(raw) as fh:
         for line in fh:
             if wanted is not None and not any(w in line for w in wanted):
                 continue

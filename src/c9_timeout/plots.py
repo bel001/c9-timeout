@@ -155,7 +155,7 @@ def add_tells(fig: go.Figure, info: MapInfo | None, tells: pd.DataFrame, lang: s
                 else tr(lang, "p_tell_duel"))
         xs.append(p[0])
         ys.append(p[1])
-        labels.append(f"→ {r['site']}")
+        labels.append(str(r['site']))
         hovers.append(tr(lang, "p_tell_hover", what=f"{what} · {r['zone']}", site=r["site"], k=r["k"], n=r["n_cue"]))
     if xs:
         fig.add_trace(go.Scatter(

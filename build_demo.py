@@ -165,6 +165,8 @@ def pick_scenarios(bundle: dict) -> list[dict]:
             kinds = {r["kind"] for r in c["reads"]}
             if ck[1] or c["tp"].get("n", 0) < 20 or len(c["reads"]) < 3 or not kinds & holds:
                 continue
+            if sum(ch.isalnum() for ch in names[tid]) < 3:
+                continue  # names like ":3" make a Start here button look like a bug
             played = bundle["window"][f"{tid}|{mp}"]["maps"]
             if played < 4:
                 continue

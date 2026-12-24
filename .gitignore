@@ -30,3 +30,6 @@ map_callouts.json
 .idea/dataSources*
 .idea/httpRequests/
 *.iws
+
+# Generated video, narration and recordings
+videos/

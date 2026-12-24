@@ -8,6 +8,7 @@ requires-python = ">=3.12"
 dependencies = [
     "orjson>=3.13.0",
     "pandas>=3.1.2",
+    "pandas-stubs~=3.1.2",
     "plotly>=7.2.0",
     "pyarrow>=26.0.1",
     "streamlit>=1.69.0",
@@ -21,6 +22,12 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+]
+video = [
+    "kokoro>=0.9.4",
+    "playwright>=1.66.1",
+    "pyttsx3>=2.99",
+    "soundfile>=0.14.0",
 ]
 
 [tool.pytest.ini_options]

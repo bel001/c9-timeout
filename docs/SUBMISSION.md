@@ -1,4 +1,4 @@
-﻿# Devpost submission
+# Devpost submission
 
 ## Inspiration
 
@@ -53,19 +53,26 @@ uv run streamlit run app.py
 
 Open `http://localhost:8501`. The test suite runs with `uv run pytest -q` and doesn't need the local GRID feed.
 
-## Video script — 2:40
+## Video script — 2:45 max
+
+Demo case: Start here, **Cloud9 GC on Lotus, attacking, full buy**. Scene texts are also saved to `videos/narration.json` (not committed) for `scripts/make_video.py`.
 
 **0:00–0:20 · Problem**
-You have 60 seconds in a tactical timeout. The opponent just lost two rounds. They're probably forcing. Your scouting report says they like B. Does that apply right now? And is it a pattern you can trust? That's the question behind C9 TIMEOUT.
+You have sixty seconds in a tactical timeout. Your opponent just lost two rounds. They are probably forcing. The scouting report says they like B. Does that hold right now? And is it a habit you can trust? That is the question behind C9 TIMEOUT.
 
-**0:20–1:30 · Demo**
-I'll open Start here and choose a case. This Timeout card compares the team with other teams in the same situation. It gives me a short list of reads, with counts and a counter for each. Now I change the buy. Then I change the momentum. Notice what changed on the card. If the sample is too small, it says which filter it dropped. Next, Tactical map. I'll switch the heat layer and turn the routes on. These arrows connect observed events. They're not tracked footsteps. Now I'll switch to Replay and press Play. This shows when the opening casts and duels happen across the matching rounds. On the Operator tab I can see how often the team buys an Op, who holds it, and where those players take their opening duels. Weapon buys also shows double-sniper and shotgun rounds next to the league.
+**0:20–1:35 · Demo**
+*Start here, Timeout card:* I open Start here and pick the Cloud9 GC case: Lotus, attacking, full buy. The Timeout card compares the team with the league in this exact situation. The tiles show the counts. Each read has a rate, an interval, and a counter-plan.
+*Early tells:* Early tells watch the first fifteen seconds. If you see Omen dark cover from C Mound around nine seconds, they plant C. It happened twelve times out of twelve.
+*What changed recently:* What changed recently compares their last two series with the rest of the window. A new habit may mean a new strategy or roster.
+*Tactical map:* On the Tactical map I switch the heat layer, then turn on routes. The map is drawn from match positions. The arrows link observed events. They are not tracked footsteps.
+*Replay:* Replay shows when the opening casts and duels happen.
+*Operator:* The Operator tab shows how often they buy an Op, who holds it, and where that player takes the opening duel.
 
-**1:30–2:00 · Can I trust this?**
-Here is the next-match check. We flag a habit from the previous 180 days and see what happens in the next series. Opening utility kept about 45 percent of its edge. Operator buys kept 42 percent. Site choice kept about 11 percent. But in-round cues in the first 15 seconds kept about 53 percent. First-duel spots kept about 4 percent. I'd prepare for the utility and the Op. I'd verify sites and duel spots in the server.
+**1:35–2:05 · Can I trust this?**
+Now, can I trust this? We flag a habit from the previous one hundred eighty days, then check the next series. Carryover is the share of the edge over the league that survives. Site choice kept only 10.5 percent. Early tells kept 52.9 percent. Opening utility kept 45.4. Operator buys kept 42. So prepare for the utility, the Op, and the early cues. Verify sites in the server.
 
-**2:00–2:30 · JetBrains workflow**
-The first version was built with Kiro, before the JetBrains licenses arrived. In the JetBrains phase, I shared PyCharm Pro run configurations for the app and cache builder. I gave Junie tasks in JetBrains Air, including PyCharm inspections, the Operator tab, parser regression tests and the generated maps. We checked the logic with synthetic tests and started the demo with just the aggregate bundle.
+**2:05–2:35 · How it was built**
+The first version was built with Kiro. Then came PyCharm Pro, JetBrains Air and Junie. PyCharm gave us shared run configurations and code inspections. In Air, I gave Junie the tasks you see in the git log: the Operator tab, parser tests, generated maps, early tells. Each one was checked with synthetic tests, and GitHub Actions runs them on every push.
 
-**2:30–2:40 · Close**
-C9 TIMEOUT gives you a read, a counter, and a reason to trust it—or not. Try a Start here case and see what you would call.
+**2:35–2:45 · Close**
+C9 TIMEOUT gives you a read, a counter, and a reason to trust it, or not. Try a Start here case and see what you would call.

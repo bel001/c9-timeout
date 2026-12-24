@@ -4,7 +4,7 @@
     uv run python build_demo.py --teams 30
 
 What goes in: per team, map and side, the Timeout card for every input combination (rates, counts,
-reads), blurred heat grids, zone-level routes and replay counts, the opening-utility table and the
+reads), early tells (cue, site, counts, rates), blurred heat grids, zone-level routes and replay counts, the opening-utility table and the
 situation matrix, plus the league-wide backtest summary. What never goes in: round rows, event
 timestamps, raw positions, or anything else that could rebuild the GRID data. `check_bundle`
 enforces that before the file is written.
@@ -93,8 +93,10 @@ def team_block(tid: str) -> dict:
             for b in BUYS + ["Pistol"]:
                 lay = src.layers(Situation(tid, mp, side, b, "Half start" if b == "Pistol" else None, None, since))
                 layers[b or "-"] = layers_to_json(lay)
+            tells = src.early_tells(tid, mp, since) if side == "attacker" else None
             out["data"][f"{tid}|{mp}|{side}"] = {
                 "cards": cards, "combo": combo, "layers": layers,
+                **({"tells": tells.to_dict("records")} if tells is not None else {}),
                 "operator": src.operator_profile(tid, mp, side, since),
                 "weapon_buys": src.weapon_buy_profile(tid, mp, side, since),
                 "utility": src.utility_table(tid, mp, side, since).to_dict("records"),

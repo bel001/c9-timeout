@@ -448,6 +448,58 @@ def _top_holder(holders: dict[str, int]) -> str:
     return next(iter(holders), "")
 
 
+TELL_SECONDS = 15
+TELL_RULES = (6, 0.65, 0.20)  # min cue rounds, min P(site | cue), min lift over the team's site share
+TELL_TOP = 5
+_KEYS = ["series_id", "game_id", "round", "team_id"]
+_CUE = ["cue_type", "agent", "ability", "zone"]
+TELL_COLUMNS = [*_CUE, "site", "k", "n_cue", "rate", "base", "lift", "median_t"]
+
+
+def tell_cues(rows: pd.DataFrame, utility: pd.DataFrame, seconds: int = TELL_SECONDS) -> pd.DataFrame:
+    """One row per (attack round with a plant, early cue): utility casts and the opening-duel zone.
+
+    Kept separate from the ranking so the backtest can cut the same table by date."""
+    plants = rows[(rows["side"] == "attacker") & rows["planted"] & rows["plant_site"].ne("")]
+    extra = [c for c in ("map", "dt") if c in plants.columns]
+    base = plants[_KEYS + ["plant_site", *extra]]
+    cols = _KEYS + [*_CUE, "t", "plant_site", *extra]
+    early = utility[(utility["t"] <= seconds) & utility["zone"].astype(bool)]
+    casts = early[_KEYS + ["agent", "ability", "zone", "t"]].merge(base, on=_KEYS).assign(cue_type="utility")
+    fk = plants[plants["fk_known"] & (plants["fk_time"] <= seconds) & plants["fk_zone"].astype(bool)]
+    duels = fk[_KEYS + ["plant_site", *extra]].assign(
+        cue_type="duel", agent="", ability="", zone=fk["fk_zone"], t=fk["fk_time"])
+    out = pd.concat([casts[cols], duels[cols]], ignore_index=True)
+    return out.drop_duplicates(_KEYS + _CUE).reset_index(drop=True)
+
+
+def rank_tells(cues: pd.DataFrame, site_share: dict[str, float]) -> pd.DataFrame:
+    """Flag cues that point to one plant site far more than the team's usual share of that site."""
+    min_n, min_rate, min_lift = TELL_RULES
+    if cues.empty:
+        return pd.DataFrame(columns=TELL_COLUMNS)
+    n_cue = cues.groupby(_CUE).agg(n_cue=("t", "size"), median_t=("t", "median"))
+    hits = cues.groupby([*_CUE, "plant_site"]).size().rename("k").reset_index()
+    out = hits.merge(n_cue.reset_index(), on=_CUE).rename(columns={"plant_site": "site"})
+    out["rate"] = out["k"] / out["n_cue"]
+    out["base"] = out["site"].map(site_share).fillna(0.0)
+    out["lift"] = out["rate"] - out["base"]
+    out = out[(out["n_cue"] >= min_n) & (out["rate"] >= min_rate) & (out["lift"] >= min_lift)]
+    out = out.assign(score=out["lift"] * out["n_cue"] ** 0.5).sort_values("score", ascending=False)
+    return out.head(TELL_TOP)[TELL_COLUMNS].reset_index(drop=True)
+
+
+def early_tells(rows: pd.DataFrame, utility: pd.DataFrame, seconds: int = TELL_SECONDS) -> pd.DataFrame:
+    """In-round cues in the first seconds that predict where the attackers plant.
+
+    Site habits rarely repeat across matches; this tests whether in-round cues do."""
+    plants = rows[(rows["side"] == "attacker") & rows["planted"] & rows["plant_site"].ne("")]
+    if plants.empty:
+        return pd.DataFrame(columns=TELL_COLUMNS)
+    share = plants["plant_site"].value_counts(normalize=True).to_dict()
+    return rank_tells(tell_cues(rows, utility, seconds), share)
+
+
 # Reads whose kind was not tested directly borrow the closest tested kind.
 TRUST_KIND = {"weak": "danger"}
 

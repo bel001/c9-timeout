@@ -89,6 +89,25 @@ UI = {
     "empty_action": ("Tip: widen the window with the date in the sidebar, or pick another map or side.",
                      "Consejo: amplía el periodo con la fecha de la barra lateral, o elige otro mapa o lado."),
     "see_on_map": ("See these spots on the Tactical map tab.", "Mira estos puntos en la pestaña Tactical map."),
+    "tells_title": ("Early tells", "Señales tempranas"),
+    "tells_note": ("In-round cues in the first 15 seconds that point to the plant site. Site habits rarely repeat "
+                   "across matches; these test whether in-round cues do. Needs 6+ rounds, 65%+ and 20+ points "
+                   "above their usual share of that site.",
+                   "Señales dentro de la ronda, en los primeros 15 segundos, que apuntan al sitio del plante. Los "
+                   "hábitos de sitio rara vez se repiten entre partidos; esto prueba si las señales de la ronda sí. "
+                   "Pide 6+ rondas, 65%+ y 20+ puntos sobre su reparto habitual de ese sitio."),
+    "tells_none": ("No early tell passes the filters for this team on this map in this window.",
+                   "Ninguna señal temprana pasa los filtros para este equipo en este mapa y periodo."),
+    "tell_utility": ("If you see {agent} {ability} from {zone} around {t} → they plant {site}",
+                     "Si ves {agent} {ability} desde {zone} hacia {t} → plantan {site}"),
+    "tell_duel": ("If the first duel happens in {zone} around {t} → they plant {site}",
+                  "Si el primer duelo ocurre en {zone} hacia {t} → plantan {site}"),
+    "tell_stat": ("{k}/{n} ({p}) · usually {b}", "{k}/{n} ({p}) · normalmente {b}"),
+    "tell_counter": ("Rotate toward {site} on that cue; don't wait for the spike.",
+                     "Rota hacia {site} con esa señal; no esperes al spike."),
+    "p_tell": ("Early tell", "Señal temprana"),
+    "p_tell_duel": ("First duel", "Primer duelo"),
+    "p_tell_hover": ("{what} → plant {site} · {k}/{n}", "{what} → plante {site} · {k}/{n}"),
     "advanced": ("Advanced", "Avanzado"),
     "compact_mode": ("60-second mode", "Modo 60 segundos"),
     "compact_help": ("Compact Timeout card: top 3 reads, no explanations.",
@@ -342,6 +361,7 @@ UI = {
 }
 
 KIND_LABELS = {
+    "tell": ("Early tell", "Señal temprana"),
     "site": ("Site choice", "Elección de sitio"),
     "tempo": ("Execute tempo", "Ritmo de ejecución"),
     "contact": ("First-duel location", "Zona del primer duelo"),
@@ -354,7 +374,7 @@ KIND_LABELS = {
 
 KIND_TAGS = {
     "utility": ("UTILITY", "UTILIDAD"), "operator": ("OPERATOR", "OPERATOR"), "site": ("SITE", "SITIO"),
-    "tempo": ("TEMPO", "RITMO"), "retake": ("RETAKE", "RETAKE"), "contact": ("FIRST DUEL", "PRIMER DUELO"),
+    "tempo": ("TEMPO", "RITMO"), "tell": ("EARLY TELL", "SEÑAL TEMPRANA"), "retake": ("RETAKE", "RETAKE"), "contact": ("FIRST DUEL", "PRIMER DUELO"),
     "fold": ("MOMENTUM", "RACHA"), "danger": ("DANGER", "PELIGRO"), "weak": ("WEAK SPOT", "PUNTO DÉBIL"),
 }
 

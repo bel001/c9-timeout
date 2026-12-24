@@ -144,9 +144,29 @@ def add_points(fig: go.Figure, info: MapInfo | None, rows: pd.DataFrame, side: s
         ))
 
 
+def add_tells(fig: go.Figure, info: MapInfo | None, tells: pd.DataFrame, lang: str = "en") -> None:
+    """Star at the zone where each early-tell cue happens, labelled with the site it points to."""
+    xs, ys, labels, hovers = [], [], [], []
+    for r in tells.to_dict("records"):
+        p = zone_xy(info, r["zone"])
+        if p is None:
+            continue
+        what = (f"{r['agent'].title()} {r['ability'].replace('-', ' ')}" if r["cue_type"] == "utility"
+                else tr(lang, "p_tell_duel"))
+        xs.append(p[0])
+        ys.append(p[1])
+        labels.append(f"→ {r['site']}")
+        hovers.append(tr(lang, "p_tell_hover", what=f"{what} · {r['zone']}", site=r["site"], k=r["k"], n=r["n_cue"]))
+    if xs:
+        fig.add_trace(go.Scatter(
+            x=xs, y=ys, mode="markers+text", name=tr(lang, "p_tell"), text=labels, textposition="top center",
+            textfont=dict(family=FONT, size=14, color="#ffd166"), hovertext=hovers, hoverinfo="text",
+            marker=dict(size=17, symbol="star", color="#ffd166", line=dict(width=1.5, color="#0b111c"))))
+
+
 def tactical_map(info: MapInfo | None, title: str, side: str, heat: dict, heat_kind: str | None,
                  rt: pd.DataFrame | None, points: pd.DataFrame | None, lang: str = "en",
-                 shape_png: bytes | None = None) -> go.Figure:
+                 shape_png: bytes | None = None, tells: pd.DataFrame | None = None) -> go.Figure:
     fig = board(info, title, shape_png=shape_png)
     if heat_kind:
         add_heat_grid(fig, heat.get(heat_kind), heat_kind)
@@ -154,6 +174,8 @@ def tactical_map(info: MapInfo | None, title: str, side: str, heat: dict, heat_k
         add_routes(fig, info, rt, lang=lang)
     if points is not None:
         add_points(fig, info, points, side, lang=lang)
+    if tells is not None and not tells.empty:
+        add_tells(fig, info, tells, lang=lang)
     return fig
 
 

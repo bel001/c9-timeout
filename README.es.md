@@ -25,7 +25,8 @@ Nadie le dice al entrenador en cuáles confiar.
 
 ## Qué hace TIMEOUT
 
-1. **Timeout Card.** Introduce lo que ves en el tiempo muerto: su lado, la ronda, el marcador, el tipo de compra y los
+1. **Timeout Card.** (Cuando el rival ataca, la sección **Early tells** lista indicios de los primeros 15 segundos
+   que predicen su sitio de planta, también marcados en el Tactical map.) Introduce lo que ves en el tiempo muerto: su lado, la ronda, el marcador, el tipo de compra y los
    resultados recientes. La tarjeta muestra lo que este equipo hace *en esa situación exacta*: porcentaje de victorias,
    probabilidad de Operator y quién lo lleva, resultado del primer duelo, reparto de plantas por sitio o la retoma más
    débil. Debajo hay hasta cuatro lecturas ordenadas, cada una con un contraplán. Cada número muestra su tamaño de
@@ -74,6 +75,7 @@ ventaja sobre la liga que se mantuvo.
 
 | Tipo de lectura | Marcas probadas | Últimos 180 días | Siguiente serie | Liga | Carryover |
 |---|---:|---:|---:|---:|---:|
+| Señal temprana (indicio en los primeros 15 s → sitio de planta) | 1,372 | 81.3% | 64.7% | 46.1% | **52.9%** |
 | Opening utility (agente + habilidad + zona de lanzamiento) | 5,780 | 55.9% | 37.2% | 21.7% | **45.4%** |
 | Compra de Operator (por lado y tipo de compra) | 964 | 56.4% | 39.4% | 27.1% | **42.0%** |
 | Tempo de ejecución (planta antes de 0:40) | 613 | 74.5% | 57.2% | 52.6% | 20.9% |
@@ -86,7 +88,10 @@ ventaja sobre la liga que se mantuvo.
 **Qué significa para un entrenador.** Las configuraciones de utilidad y los hábitos de Operator se mantienen, así que
 conviene planificar lineups y contras de Op en torno a ellos. La elección de sitio y los puntos del primer duelo
 tienden a volver al promedio de la liga en el siguiente partido. Los equipos los varían, así que hay que comprobarlos
-pronto en el mapa en lugar de basar el plan de juego en ellos.
+pronto en el mapa en lugar de basar el plan de juego en ellos. Las señales dentro de la ronda funcionan mejor: las
+**Early tells** de la Timeout card (un lanzamiento de habilidad o la zona del primer duelo en los primeros 15 segundos
+que apunta al sitio de la planta) mantuvieron el 52.9% de su ventaja. La base de esa fila es el reparto de sitios de la
+liga, más laxa que en las otras filas, así que es una señal fuerte, no una garantía.
 
 Los números de arriba provienen de `cache/backtest.json` tras una compilación completa. Son agregados, no datos de GRID.
 

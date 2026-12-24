@@ -23,7 +23,8 @@ the coach which ones to trust.
 
 ## What TIMEOUT does
 
-1. **Timeout Card.** Enter what you see at the timeout: their side, round, score, buy type and recent results. The
+1. **Timeout Card.** (When the opponent attacks, an **Early tells** section lists first-15-second cues that
+   predict their plant site, also marked on the Tactical map.) Enter what you see at the timeout: their side, round, score, buy type and recent results. The
    card shows what this team does *in that exact situation*: win rate, Operator chance and holder, first-duel
    result, plant site split or weakest retake. Below that are up to four ranked reads, each with a counter-plan.
    Every number shows its sample size and the league rate in the same situation. If there are too few rounds, the card
@@ -69,6 +70,7 @@ that survived.
 
 | Read type | Flags tested | Last 180 days | Next series | League | Carryover |
 |---|---:|---:|---:|---:|---:|
+| Early tell (cue in the first 15 s → plant site) | 1,372 | 81.3% | 64.7% | 46.1% | **52.9%** |
 | Opening utility (agent + ability + cast zone) | 5,780 | 55.9% | 37.2% | 21.7% | **45.4%** |
 | Operator buy (by side and buy type) | 964 | 56.4% | 39.4% | 27.1% | **42.0%** |
 | Execute tempo (plant before 0:40) | 613 | 74.5% | 57.2% | 52.6% | 20.9% |
@@ -80,7 +82,10 @@ that survived.
 
 **What this means for a coach.** Utility setups and Operator habits carry over, so plan lineups and Op counters
 around them. Site choice and first-duel spots mostly regress to the league average in the next match. Teams vary
-them, so check those early in the map instead of building the game plan on them.
+them, so check those early in the map instead of building the game plan on them. In-round cues do better: the
+**Early tells** on the Timeout card (an ability cast or first-duel zone in the first 15 seconds that points to the
+plant site) kept 52.9% of their edge. The baseline for that row is the league's share of the site, which is looser than
+the other rows, so read it as a strong signal, not a guarantee.
 
 The numbers above come from `cache/backtest.json` after a full build. They are aggregates, not GRID data.
 

@@ -56,6 +56,7 @@ reports what it dropped. The league comparison always uses all other teams in th
 | Site preference | ≥ 5 plants, site share ≥ 45% and ≥ 12 pp above league |
 | Tempo | Plant before 0:40 share ≥ 12 pp above or below league |
 | Retake weakness | ≥ 5 enemy plants on a site, retake win rate ≥ 12 pp below league |
+| Early tell (attack) | Cue in the first 15 s (utility cast zone or opening-duel zone), ≥ 6 rounds, P(site \| cue) ≥ 65% and ≥ 20 pp above the team's share of that site; top 5 by lift × √n |
 | Operator | ≥ 3 Op rounds and Op rate ≥ 6 pp above league (or clearly below a league rate ≥ 15%) |
 | First-duel location | Zone share ≥ 25%, ≥ 3 rounds, ≥ 9.6 pp above league |
 | Folding | Win rate after losing the first duel ≥ 9.6 pp below league |

@@ -25,6 +25,7 @@ from collections import Counter, defaultdict
 
 import pandas as pd
 
+from .analysis import rank_tells, tell_cues
 from .config import BACKTEST_FILE, OPENING_UTILITY_SECONDS
 
 WINDOW_DAYS = 180
@@ -53,6 +54,7 @@ KIND_LABELS = {
     "danger": "Round win rate in the situation",
     "utility": "Opening utility",
     "retake": "Retake",
+    "tell": "Early tell",
 }
 
 
@@ -152,6 +154,43 @@ def _utility_check(rounds: pd.DataFrame, utility: pd.DataFrame) -> dict:
     return _finish(acc)
 
 
+def _tell_check(rounds: pd.DataFrame, utility: pd.DataFrame) -> dict:
+    """Early tells: a cue in the first 15 s flagged in the team's history; next series, does the cue
+    still point to the same plant site? The league baseline is the league's share of that site."""
+    att = rounds[(rounds["side"] == "attacker") & rounds["planted"] & rounds["plant_site"].ne("")]
+    cues = tell_cues(att, utility)
+    league = att.groupby("map")["plant_site"].value_counts(normalize=True).to_dict()
+    acc = {"flags": 0, "rounds": 0, "next_hits": 0, "hist_sum": 0.0, "league_sum": 0.0}
+    cue_groups = {k: g for k, g in cues.groupby(["team_id", "map"])}
+    for (team, mp), g in att.groupby(["team_id", "map"]):
+        tc = cue_groups.get((team, mp))
+        if tc is None:
+            continue
+        for sid, nxt in g.groupby("series_id"):
+            day = nxt["dt"].iloc[0]
+            lo = day - pd.Timedelta(days=WINDOW_DAYS)
+            hist = g[(g["dt"] < day) & (g["dt"] >= lo)]
+            if hist.empty:
+                continue
+            tells = rank_tells(tc[(tc["dt"] < day) & (tc["dt"] >= lo)],
+                               hist["plant_site"].value_counts(normalize=True).to_dict())
+            if tells.empty:
+                continue
+            nc = tc[tc["series_id"] == sid]
+            for r in tells.itertuples():
+                hit = nc[(nc["cue_type"] == r.cue_type) & (nc["agent"] == r.agent)
+                         & (nc["ability"] == r.ability) & (nc["zone"] == r.zone)]
+                if hit.empty:
+                    continue
+                n = len(hit)
+                acc["flags"] += 1
+                acc["rounds"] += n
+                acc["next_hits"] += int((hit["plant_site"] == r.site).sum())
+                acc["hist_sum"] += r.rate * n
+                acc["league_sum"] += league.get((mp, r.site), 0.0) * n
+    return _finish(acc)
+
+
 def carryover_table(df: pd.DataFrame, utility: pd.DataFrame | None = None) -> dict[str, dict]:
     d = df.assign(dt=pd.to_datetime(df["date"]))
     att_planted = d[(d["side"] == "attacker") & d["planted"] & d["plant_site"].ne("")]
@@ -168,6 +207,7 @@ def carryover_table(df: pd.DataFrame, utility: pd.DataFrame | None = None) -> di
     }
     if utility is not None and not utility.empty:
         out["utility"] = _utility_check(df, utility)
+        out["tell"] = _tell_check(d, utility)
     return out
 
 

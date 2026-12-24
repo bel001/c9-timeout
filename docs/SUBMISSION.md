@@ -18,7 +18,7 @@ The GRID feed can undo kills, rounds and whole games. The parser handles those r
 
 ## Accomplishments
 
-The full build has **817 series with usable rounds**, **81,190 team-rounds**, **1,011,046 recorded utility casts** and **160 teams**. The hosted bundle includes **25 teams**. Across the walk-forward test, opening utility retained **45.4%** of its historical edge and Operator buys **42.0%**, compared with **10.5%** for site choice, **3.6%** for first-duel location and **2.9%** for losing after an enemy plant.
+The full build has **817 series with usable rounds**, **81,190 team-rounds**, **1,011,046 recorded utility casts** and **160 teams**. The hosted bundle includes **25 teams**. Across the walk-forward test, opening utility retained **45.4%** of its historical edge and Operator buys **42.0%**, and the new in-round early tells (a cue in the first 15 seconds that predicts the plant site) **52.9%**, compared with **10.5%** for site choice, **3.6%** for first-duel location and **2.9%** for losing after an enemy plant.
 
 ## What we learned
 
@@ -32,7 +32,7 @@ Try the card with coaches during scrims, measure how quickly they find a useful 
 
 C9 TIMEOUT reduces the GRID event feed to one row per team-round after applying reversals for kills, round wins, plants and games. End-of-freeze-time inventories and loadout values identify primary weapons and buy classes. Opening duels, Spike plants and ability casts are assigned to map callouts. We compare the selected team's rounds with other teams' rounds in the same map and side, conditioning the Timeout card on buy type, momentum and score pressure. The card reports sample sizes and tells the user if it relaxes filters. Opening utility is normalized by rounds in which the agent was played. Weapon-buy and Operator tables show team and league rates by buy type rather than mixing economies.
 
-The walk-forward backtest flags tendencies using the team's prior 180 days and tests them in its next series. Carryover reports the fraction of the historical edge over the league that survives. This separates relatively repeatable utility and Operator habits from less stable site choices and duel locations, giving coaches a way to prioritize counters. The hosted demo ships only aggregates, including map silhouettes drawn from combined position occupancy, not event rows or player tracks.
+The walk-forward backtest flags tendencies using the team's prior 180 days and tests them in its next series. Carryover reports the fraction of the historical edge over the league that survives. This separates relatively repeatable utility, Operator and in-round early-tell habits (the tell baseline is the league's site share, a looser bar) from less stable site choices and duel locations, giving coaches a way to prioritize counters. The hosted demo ships only aggregates, including map silhouettes drawn from combined position occupancy, not event rows or player tracks.
 
 ## Testing instructions
 
@@ -62,7 +62,7 @@ You have 60 seconds in a tactical timeout. The opponent just lost two rounds. Th
 I'll open Start here and choose a case. This Timeout card compares the team with other teams in the same situation. It gives me a short list of reads, with counts and a counter for each. Now I change the buy. Then I change the momentum. Notice what changed on the card. If the sample is too small, it says which filter it dropped. Next, Tactical map. I'll switch the heat layer and turn the routes on. These arrows connect observed events. They're not tracked footsteps. Now I'll switch to Replay and press Play. This shows when the opening casts and duels happen across the matching rounds. On the Operator tab I can see how often the team buys an Op, who holds it, and where those players take their opening duels. Weapon buys also shows double-sniper and shotgun rounds next to the league.
 
 **1:30–2:00 · Can I trust this?**
-Here is the next-match check. We flag a habit from the previous 180 days and see what happens in the next series. Opening utility kept about 45 percent of its edge. Operator buys kept 42 percent. Site choice kept about 11 percent. First-duel spots kept about 4 percent. I'd prepare for the utility and the Op. I'd verify sites and duel spots in the server.
+Here is the next-match check. We flag a habit from the previous 180 days and see what happens in the next series. Opening utility kept about 45 percent of its edge. Operator buys kept 42 percent. Site choice kept about 11 percent. But in-round cues in the first 15 seconds kept about 53 percent. First-duel spots kept about 4 percent. I'd prepare for the utility and the Op. I'd verify sites and duel spots in the server.
 
 **2:00–2:30 · JetBrains workflow**
 The first version was built with Kiro, before the JetBrains licenses arrived. In the JetBrains phase, I shared PyCharm Pro run configurations for the app and cache builder. I gave Junie tasks in JetBrains Air, including PyCharm inspections, the Operator tab, parser regression tests and the generated maps. We checked the logic with synthetic tests and started the demo with just the aggregate bundle.

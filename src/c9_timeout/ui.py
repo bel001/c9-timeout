@@ -88,6 +88,23 @@ def evidence_label(read, lang: str) -> str:
              r=f"{round(100 * read.team_rate)}%", lo=round(100 * lo), hi=f"{round(100 * hi)}%")
 
 
+def clock(seconds: float) -> str:
+    return f"{int(seconds) // 60}:{int(seconds) % 60:02d}"
+
+
+def tell_parts(row: dict, lang: str) -> tuple[str, str, str]:
+    """Headline, evidence and counter for one early tell (a row of analysis.early_tells)."""
+    when = clock(row["median_t"])
+    if row["cue_type"] == "utility":
+        head = t(lang, "tell_utility", agent=row["agent"].title(), ability=row["ability"].replace("-", " "),
+                 zone=row["zone"], t=when, site=row["site"])
+    else:
+        head = t(lang, "tell_duel", zone=row["zone"], t=when, site=row["site"])
+    ev = t(lang, "tell_stat", k=row["k"], n=row["n_cue"], p=f"{round(100 * row['rate'])}%",
+           b=f"{round(100 * row['base'])}%")
+    return head, ev, t(lang, "tell_counter", site=row["site"])
+
+
 def hero(team: str, map_name: str, chips: list[str], kicker: str) -> str:
     style = "background:linear-gradient(120deg,#0e2a3d,#0b111c)"
     chip_html = "".join(f"<span class='chip'>{esc(c)}</span>" for c in chips)

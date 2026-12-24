@@ -301,6 +301,7 @@ with tab_card:
     card = src.card(s)
     tp, lp, eff = card["tp"], card["lp"], card["situation"]
     sit_label = eff.label(lang)
+    tells = src.early_tells(team_id, mp, since_s) if side == "attacker" else None
 
     if not tp.get("n"):
         st.warning(t(lang, "no_rounds"))
@@ -350,6 +351,18 @@ with tab_card:
                     h, e, c = rd.text(lang)
                     st.markdown(f"**{h}**: {e}. {t(lang, 'counter_word')}: {c}")
 
+        if side == "attacker":
+            st.markdown(ui.section(t(lang, "tells_title")), unsafe_allow_html=True)
+            st.caption(t(lang, "tells_note"))
+            if tells.empty:
+                st.info(t(lang, "tells_none"))
+            tell_chip, tell_key = trust_chip("tell")
+            for i, row in enumerate(tells.to_dict("records"), 1):
+                h, e, c = ui.tell_parts(row, lang)
+                tell_read = Read("tell", "tell", {}, int(row["k"]), int(row["n_cue"]), row["rate"], row["base"])
+                st.markdown(ui.read_card(i, "tell", h, e, c, conf_chip(tell_read) + tell_chip, tell_key, lang=lang),
+                            unsafe_allow_html=True)
+
         stats = [(t(lang, "t_win"), pct(tp["win"])),
                  ("Operator", pct(tp["op_rate"]) + (f" ({holder})" if holder else "")),
                  (t(lang, "t_fk"), pct(tp["fk_won"])), (t(lang, "r_rounds"), str(tp["n"]))]
@@ -388,7 +401,7 @@ with tab_map:
                 fig = tactical_map(info, f"{team_name} · {sit_label}", side, layers["heat"],
                                    None if heat == "off" else heat, layers["routes"] if show_routes else None,
                                    layers["points"] if show_points else None, lang=lang,
-                                   shape_png=map_shape)
+                                   shape_png=map_shape, tells=tells)
                 st.plotly_chart(fig, width="stretch", config={"scrollZoom": True, "displaylogo": False})
             with right:
                 st.markdown(ui.section(t(lang, "top_routes")), unsafe_allow_html=True)

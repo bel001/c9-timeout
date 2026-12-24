@@ -162,6 +162,8 @@ Full detail: [docs/METHODOLOGY.md](docs/METHODOLOGY.md).
 
 See [docs/JETBRAINS_WORKFLOW.md](docs/JETBRAINS_WORKFLOW.md).
 
+View the [Junie session in JetBrains Air](AI_SHOWCASE.md#screenshots).
+
 ## Data and license
 
 - Code: MIT, see [LICENSE](LICENSE).

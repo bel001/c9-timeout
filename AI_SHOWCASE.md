@@ -1,9 +1,15 @@
 # Best AI-Powered Workflow Story: C9 TIMEOUT
 
 The first version was built with Kiro before the JetBrains licenses arrived. PyCharm Pro, JetBrains Air and Junie
-were used in the later phase. The evidence is in the [workflow notes](docs/JETBRAINS_WORKFLOW.md), shared `.idea/`
-settings and `.run/` launchers, `.junie/guidelines.md`, the tests, and the commits with the subject suffix
-`(built with Junie in JetBrains Air)`.
+were used in the later phase. See the [workflow notes](docs/JETBRAINS_WORKFLOW.md).
+
+## Screenshots
+
+![Junie session on c9-timeout](docs/img/jetbrains-air-junie.png)
+
+*Junie reports progress in JetBrains Air on cropping screenshots and checking them for private information.*
+
+Look for subjects ending in `(built with Junie in JetBrains Air)` in the [commit history](https://github.com/bel001/c9-timeout/commits/main/). See also the [CI runs](https://github.com/bel001/c9-timeout/actions/workflows/tests.yml), [project settings](.idea/), [run configurations](.run/) and [Junie guidelines](.junie/).
 
 ## Tasks and acceptance checks
 

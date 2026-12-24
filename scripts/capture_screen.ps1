@@ -10,6 +10,10 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
+# Without DPI awareness Windows scaling makes Screen.Bounds report scaled (smaller) sizes and the capture is cropped.
+Add-Type -Namespace Native -Name Dpi -MemberDefinition '[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'
+[void][Native.Dpi]::SetProcessDPIAware()
+
 $safe = ($Name -replace '[^A-Za-z0-9_-]', '-')
 $root = Split-Path -Parent $PSScriptRoot
 $dir = Join-Path $root 'docs\img'

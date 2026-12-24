@@ -173,6 +173,8 @@ Detalle completo: [docs/METHODOLOGY.md](docs/METHODOLOGY.md).
 
 Consulta [docs/JETBRAINS_WORKFLOW.md](docs/JETBRAINS_WORKFLOW.md).
 
+Ver la [captura de la sesión de Junie en JetBrains Air](AI_SHOWCASE.md#screenshots).
+
 ## Datos y licencia
 
 - Código: MIT, consulta [LICENSE](LICENSE).

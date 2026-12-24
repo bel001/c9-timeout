@@ -21,7 +21,11 @@ To reproduce the validation, select the project's `uv` virtual environment as th
 
 ## Screenshots
 
-The repository has app screenshots in `docs/img/`. It does not yet contain screenshots of the JetBrains workflow.
+![Junie session on c9-timeout](img/jetbrains-air-junie.png)
+
+*Junie reports progress in JetBrains Air on cropping screenshots and checking them for private information.*
+
+Find the marked subjects in the [commit history](https://github.com/bel001/c9-timeout/commits/main/), check the [CI runs](https://github.com/bel001/c9-timeout/actions/workflows/tests.yml) and inspect the shared [`.idea`](../.idea/), [`.run`](../.run/) and [`.junie`](../.junie/) folders.
 
 ## What I learned
 

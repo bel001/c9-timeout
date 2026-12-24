@@ -33,3 +33,5 @@ map_callouts.json
 
 # Generated video, narration and recordings
 videos/
+videos/voice_cache/
+videos/voice/

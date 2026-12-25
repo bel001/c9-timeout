@@ -337,13 +337,14 @@ UI = {
     "c_hist": ("Last 180 days", "Últimos 180 días"), "c_next": ("Next series", "Serie siguiente"),
     "c_league": ("League", "Liga"), "c_carry": ("Carryover", "Arrastre"), "c_verdict": ("Verdict", "Veredicto"),
     "trust_meaning": ("**What this means for a coach**\n\n"
-                      "- **Opening utility and Operator habits hold up.** Plan lineups and Op counters around them.\n"
+                      "- **Early tells repeat most: 52.9%, versus opening utility at 45.4% and Operator at 42.0%.** "
+                      "Plan fast reactions, lineups and Op counters around them.\n"
                       "- **Site choice and first-duel spots mostly don't.** Teams vary them between matches, so treat "
                       "them as tendencies to check early in the map, not as a game plan. The card ranks reads by this "
                       "track record.",
                       "**Qué significa para un entrenador**\n\n"
-                      "- **Los hábitos de utilidad inicial y de Operator se mantienen.** Planea lineups y respuestas "
-                      "al Op en base a ellos.\n"
+                      "- **Las Early tells se repiten más: 52.9%, frente a la utilidad inicial (45.4%) y Operator "
+                      "(42.0%).** Prepara respuestas rápidas, lineups y counters del Op.\n"
                       "- **El sitio elegido y la zona del primer duelo casi nunca.** Los equipos los cambian entre "
                       "partidos: tómalos como tendencias a comprobar al inicio del mapa, no como plan de juego. La "
                       "tarjeta ordena las lecturas según este historial."),

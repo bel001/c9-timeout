@@ -96,6 +96,9 @@ In the 180-day walk-forward, **1,372 early-tell flags** retained **52.9%** of th
 retained **45.4%** (5,780 flags), Operator buys **42.0%** (964), site choice **10.5%** (606), and first-duel
 location **3.6%** (2,071). Carryover is retained edge over the league, not raw prediction accuracy.
 
+Across the three held-out cases, observed outcomes (excluding not observed) were: reads **6 hits / 6 misses**;
+Early tells **4 hits / 1 miss**; recent changes **5 hits / 3 misses**.
+
 Three held-out same-map, same-side match checks show the limits as well as the hits:
 - **Cloud9 GC vs. SEN Otters**, Summit attack, 2026-08-17: the no-Op read held in **12/12** rounds; the A-site read missed (**3/9** plants); both early tells hit (**4/5** and **2/2** planted cue rounds). No recent-change item qualified.
 - **Cloud9 vs. NRG**, Haven attack, 2025-08-30: the C-site read hit (**4/7** plants); the Viper cue hit (**4/4** planted cue rounds, plus one cue round without a plant); three other tells were not observed. Recent utility changes were mixed (**2 hits, 2 misses**).

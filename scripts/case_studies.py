@@ -277,6 +277,25 @@ def build_case_studies(rounds: pd.DataFrame, utility: pd.DataFrame, demo_bundle:
     return selected
 
 
+def _outcome_summary(cases: list[dict[str, Any]]) -> str:
+    """Count observed case outcomes while excluding cases with no measurable result."""
+    totals = {"reads": {"hit": 0, "miss": 0}, "Early tells": {"hit": 0, "miss": 0},
+              "recent changes": {"hit": 0, "miss": 0}}
+    for case in cases:
+        for label, key in (("reads", "pre_match_reads"), ("Early tells", "early_tells"),
+                           ("recent changes", "changes")):
+            for item in case.get(key, []):
+                status = item.get("evaluation", {}).get("status")
+                if status in totals[label]:
+                    totals[label][status] += 1
+    case_label = "the three cases" if len(cases) == 3 else f"these {len(cases)} cases"
+    outcome_summary = "; ".join(
+        f"{label} {counts['hit']} {'hit' if counts['hit'] == 1 else 'hits'} / "
+        f"{counts['miss']} {'miss' if counts['miss'] == 1 else 'misses'}"
+        for label, counts in totals.items())
+    return f"Across {case_label}, observed outcomes (excluding not observed): {outcome_summary}."
+
+
 def render_markdown(cases: list[dict[str, Any]]) -> str:
     """Render the summary-only report, including each observed miss."""
     lines = [
@@ -294,6 +313,7 @@ def render_markdown(cases: list[dict[str, Any]]) -> str:
     if not cases:
         lines += ["No qualifying cases were found in the current cache and demo-team set.", ""]
         return "\n".join(lines)
+    lines += [_outcome_summary(cases), ""]
     for index, case in enumerate(cases, 1):
         lines += [f"## Case {index}: {case['team']} vs. {case['opponent']} · {case['map'].title()} · "
                   f"{case['side']} · {case['match_date']}", "",

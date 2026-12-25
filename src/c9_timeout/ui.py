@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 import json
 import math
+from collections.abc import Mapping
 from urllib.parse import urlencode
 
 from .i18n import kind_tag, t
@@ -97,6 +98,11 @@ def default_sample_scenario(scenarios: list[dict], name_of: dict[str, str]) -> d
                  if scenario.get("mode") == "self" and name_of.get(scenario.get("team_id")) == "Cloud9 GC"
                  and scenario.get("map", "").casefold() == "lotus" and scenario.get("side") == "attacker"
                  and scenario.get("buy") == "Full buy"), None)
+
+
+def is_first_visit(query_values: Mapping[str, object], session_state: Mapping[str, object]) -> bool:
+    """Keep language and other non-card URL parameters from hiding the default sample."""
+    return not session_state and not any(key in query_values for key in ("team", "map", "side", "buy"))
 
 
 def copy_link_button(params: dict[str, str], label: str, copied_label: str, error_label: str) -> str:

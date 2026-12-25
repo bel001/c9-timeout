@@ -4,7 +4,9 @@ import pandas as pd
 
 from c9_timeout.analysis import Read
 from c9_timeout.source import LiveSource
-from scripts.case_studies import build_case_studies, evaluate_change, evaluate_read, evaluate_tell
+from scripts.case_studies import (
+    _outcome_summary, build_case_studies, evaluate_change, evaluate_read, evaluate_tell,
+)
 
 KEYS = ["series_id", "game_id", "round", "team_id"]
 
@@ -59,6 +61,24 @@ def test_change_evaluation_checks_whether_match_is_closer_to_recent_rate() -> No
     }
     assert evaluate_change({**change, "k_recent": 1, "k_prior": 9}, rows.assign(n_op=0),
                            pd.DataFrame())["status"] == "hit"
+
+
+def test_case_study_report_summarizes_hits_and_misses_excluding_unobserved():
+    cases = [{
+        "pre_match_reads": [
+            {"evaluation": {"status": "hit"}}, {"evaluation": {"status": "miss"}},
+            {"evaluation": {"status": "not_observed"}},
+        ],
+        "early_tells": [{"evaluation": {"status": "hit"}}, {"evaluation": {"status": "miss"}}],
+        "changes": [{"evaluation": {"status": "hit"}}],
+    }]
+
+    summary = _outcome_summary(cases)
+
+    assert "reads 1 hit / 1 miss" in summary
+    assert "Early tells 1 hit / 1 miss" in summary
+    assert "recent changes 1 hit / 0 misses" in summary
+    assert "not observed" in summary
 
 
 def _held_out_tables() -> tuple[pd.DataFrame, pd.DataFrame]:

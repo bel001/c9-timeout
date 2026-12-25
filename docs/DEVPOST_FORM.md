@@ -34,6 +34,8 @@ The full build has **817 series with usable rounds**, **81,190 team-rounds**, **
 
 Across **1,372 early-tell flags**, tells retained **52.9%** of their historical edge; opening utility retained **45.4%** (5,780 flags), Operator buys **42.0%** (964), site choice **10.5%** (606), and first-duel location **3.6%** (2,071). The three held-out checks use only the team's prior 180 days on the same map and side. Cloud9 GC vs. SEN Otters (Summit attack, 2026-08-17): no-Op held **12/12**, while the A-site read missed (**3/9**); both early tells hit (**4/5** and **2/2** planted cue rounds). Cloud9 vs. NRG (Haven attack, 2025-08-30): C-site hit **4/7**, the Viper tell hit **4/4** planted cue rounds plus one unplanted cue, and three tells were not observed; recent utility changes split **2 hits / 2 misses**. Cloud9 vs. 100 Thieves (Haven attack, 2025-08-25): C-site hit **6/11**, the Viper tell hit **3/3**, and the opening-duel tell missed **0/2**; recent utility changes included **3 hits and 1 miss**. These cases are examples, not an overall accuracy estimate; [full aggregate results](CASE_STUDIES.md) include all misses and unobserved outcomes.
 
+Across the three cases, observed outcomes (excluding not observed): reads **6 hits / 6 misses**; Early tells **4 hits / 1 miss**; recent changes **5 hits / 3 misses**.
+
 ### What we learned
 
 An edge in historical data is not a prediction by itself. The next-series test made it clear which reads are worth preparing for and which are better checked in the first few rounds.

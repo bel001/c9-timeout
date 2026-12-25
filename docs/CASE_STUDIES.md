@@ -2,6 +2,8 @@
 
 We preferred Cloud9 teams against demo opponents and ranked examples by available signals and sample coverage, including observed opportunities, not by wins or hits. These are illustrative, not random. Each case uses only rounds from the 180 days before the match date, on the same map and side. The card is built from all buy types; early tells and recent changes use the same pre-match window. A read or tell is a hit only when a majority of its observed target rounds support it. Unplanted cue rounds are reported separately. A recent-change item is a hit when the match rate is closer to its pre-match recent rate than to its earlier rate. Only aggregate counts and rates are included.
 
+Across the three cases, observed outcomes (excluding not observed): reads **6 hits / 6 misses**; Early tells **4 hits / 1 miss**; recent changes **5 hits / 3 misses**.
+
 ## Case 1: Cloud9 GC vs. SEN Otters · Summit · attacker · 2026-08-17
 
 Pre-match window: 19 team-rounds; observed in match: 12 same-side rounds.

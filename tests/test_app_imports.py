@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import c9_timeout
 from streamlit.testing.v1 import AppTest
+from c9_timeout.ui import is_first_visit
 
 APP_FILE = Path(__file__).parents[1] / "app.py"
 
@@ -49,3 +50,12 @@ st.html(copy_link_button(params, "Copy link", "Copied", "Failed"), unsafe_allow_
     assert not app.exception
     assert "sentinels|icebox|defender" in [element.value for element in app.markdown]
     assert "team=sentinels" in app.html[0].value and "map=icebox" in app.html[0].value
+
+
+def test_language_only_url_keeps_default_sample_on_first_visit():
+    assert is_first_visit({"lang": "en"}, {})
+    assert is_first_visit({"lang": "es"}, {})
+    assert is_first_visit({"mode": "self", "lang": "es"}, {})
+    for key in ("team", "map", "side", "buy"):
+        assert not is_first_visit({key: "selected"}, {})
+    assert not is_first_visit({"lang": "es"}, {"started": True})

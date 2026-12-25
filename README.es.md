@@ -103,6 +103,9 @@ Opening utility conservó **45.4%** (5,780 marcas), las compras de Operator **42
 **10.5%** (606) y la ubicación del primer duelo **3.6%** (2,071). Carryover es la ventaja retenida frente a la liga,
 no la precisión bruta de una predicción.
 
+En los tres casos reservados, los resultados observados (sin contar los no observados) fueron: lecturas **6 aciertos / 6 fallos**;
+Early tells **4 aciertos / 1 fallo**; cambios recientes **5 aciertos / 3 fallos**.
+
 Tres comprobaciones reservadas, en el mismo mapa y lado, muestran tanto aciertos como límites:
 - **Cloud9 GC vs. SEN Otters**, ataque en Summit, 2026-08-17: la lectura de no comprar Op se mantuvo en **12/12** rondas; la lectura del sitio A falló (**3/9** plantas); las dos señales tempranas acertaron (**4/5** y **2/2** rondas con señal y planta). No hubo cambios recientes que pasaran los filtros.
 - **Cloud9 vs. NRG**, ataque en Haven, 2025-08-30: la lectura del sitio C acertó (**4/7** plantas); la señal de Viper acertó (**4/4** rondas con señal y planta, además de una ronda con señal sin planta); no se observaron otras tres señales. Los cambios recientes de utilidad fueron mixtos (**2 aciertos, 2 fallos**).

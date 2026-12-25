@@ -34,8 +34,8 @@ from c9_timeout.plots import operator_map, round_timeline, tactical_map, trust_c
 from c9_timeout.report import timeout_card_html
 from c9_timeout.source import BUNDLE_FILE, SOURCE_VERSION, DemoSource, LiveSource
 from c9_timeout.ui import (
-    CSS, change_text, copy_link_button, default_sample_scenario, evidence_label, hero, read_card, section, tell_parts,
-    tile, tiles,
+    CSS, change_text, copy_link_button, default_sample_scenario, evidence_label, hero, is_first_visit, read_card,
+    section, tell_parts, tile, tiles,
 )
 
 st.set_page_config(page_title="C9 TIMEOUT", page_icon="🕐", layout="wide")
@@ -99,7 +99,7 @@ query_values = {key: st.query_params.get(key) for key in share_keys if st.query_
 query_signature = tuple(sorted(query_values.items()))
 read_url_state = ("_timeout_query_signature" not in st.session_state
                   or query_signature != st.session_state["_timeout_query_signature"])
-first_visit = not st.query_params and not st.session_state
+first_visit = is_first_visit(query_values, st.session_state)
 
 # ------------------------------------------------------------------ language and login
 

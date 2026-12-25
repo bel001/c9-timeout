@@ -53,7 +53,7 @@ python, streamlit, pandas, plotly, numpy, pycharm, jetbrains-air, junie, grid, g
 
 ## Video link
 
-<YOUTUBE_URL>
+https://www.youtube.com/watch?v=E2rq9wgL-0Y
 
 ## Category
 

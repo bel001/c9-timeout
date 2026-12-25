@@ -113,6 +113,8 @@ casos no observados, están en [docs/CASE_STUDIES.md](docs/CASE_STUDIES.md).
 
 ## Pruébalo
 
+**Video de la demo (en inglés):** <https://www.youtube.com/watch?v=E2rq9wgL-0Y>
+
 **Demo alojada (sin instalar):** <https://c9-timeout.streamlit.app>. No hace falta contraseña. Si Streamlit muestra
 "This app has gone to sleep", pulsa "Yes, get this app back up" y espera unos 30 segundos. La demo funciona con
 `demo/bundle.json.gz`, un archivo solo con agregados para 25 equipos (Cloud9, Cloud9 GC y los equipos con más datos):

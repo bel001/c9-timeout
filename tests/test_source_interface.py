@@ -5,7 +5,7 @@ import pytest
 from c9_timeout.source import SOURCE_VERSION, DemoSource, LiveSource
 
 INTERFACE = ("demo", "map_info", "map_shape", "card", "layers", "utility_table", "matrix",
-             "early_tells")
+             "early_tells", "case_studies")
 
 
 @pytest.mark.parametrize("cls", [DemoSource, LiveSource])

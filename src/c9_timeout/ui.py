@@ -1,9 +1,11 @@
-"""Broadcast-style HTML/CSS pieces for the Streamlit app (no JavaScript needed)."""
+"""Broadcast-style HTML/CSS pieces and small browser-side helpers for the Streamlit app."""
 
 from __future__ import annotations
 
 import html
+import json
 import math
+from urllib.parse import urlencode
 
 from .i18n import kind_tag, t
 
@@ -38,7 +40,7 @@ button[role="tab"][aria-selected="true"] p{color:var(--c9)}
 .hero .chip{background:rgba(16,24,39,.85);border:1px solid var(--line)}
 .live{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);margin-right:8px;animation:pulse 1.6s infinite}
 
-.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:.4rem 0 1rem}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:.4rem 0 1rem}
 .tile{background:linear-gradient(160deg,#121c2e,#0c131f);border:1px solid var(--line);border-radius:12px;padding:.85rem 1rem;
   position:relative;overflow:hidden;animation:rise .5s ease-out both}
 .tile:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c9)}
@@ -73,7 +75,67 @@ button[role="tab"][aria-selected="true"] p{color:var(--c9)}
 .section{font-family:'Rajdhani';font-weight:700;font-size:1.35rem;text-transform:uppercase;letter-spacing:.12em;
   margin:1rem 0 .2rem;display:flex;align-items:center;gap:10px}
 .section:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+@media screen and (max-width:700px){
+  .block-container{padding:.9rem .75rem 2rem;max-width:100%}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .tile{min-width:0;padding:.7rem .75rem}
+  .tile .lab{font-size:.76rem;letter-spacing:.07em}
+  .tile .val{font-size:2rem;overflow-wrap:anywhere}
+  .tile .sub{font-size:.78rem;overflow-wrap:anywhere}
+  .read{padding:.8rem .85rem .75rem 1rem}
+  .read h4{font-size:1.2rem;overflow-wrap:anywhere}
+  .read .ev,.read .ct{overflow-wrap:anywhere}
+  [data-testid="stPlotlyChart"]{max-width:100%;min-width:0}
+}
 </style>
+"""
+
+
+def default_sample_scenario(scenarios: list[dict], name_of: dict[str, str]) -> dict | None:
+    """Find the curated first-visit case without depending on its bundle position."""
+    return next((scenario for scenario in scenarios
+                 if scenario.get("mode") == "self" and name_of.get(scenario.get("team_id")) == "Cloud9 GC"
+                 and scenario.get("map", "").casefold() == "lotus" and scenario.get("side") == "attacker"
+                 and scenario.get("buy") == "Full buy"), None)
+
+
+def copy_link_button(params: dict[str, str], label: str, copied_label: str, error_label: str) -> str:
+    """Render a small clipboard button whose URL keeps the current page and shareable filters."""
+    query = "?" + urlencode(params)
+    query_js = json.dumps(query).replace("</", "<\\/")
+    label_html = html.escape(label)
+    copied_js = json.dumps(copied_label)
+    error_js = json.dumps(error_label)
+    return f"""
+<button id="copy-card-link" style="background:#101827;color:#dce7f7;border:1px solid #2a3a50;border-radius:8px;
+padding:8px 13px;font:600 14px system-ui;cursor:pointer">{label_html}</button>
+<script>
+(() => {{
+const button = document.getElementById("copy-card-link");
+button.addEventListener("click", async () => {{
+  let link = {query_js};
+  try {{
+    const page = new URL(window.location.hostname.endsWith('.streamlit.app')
+      ? 'https://c9-timeout.streamlit.app/' : window.location.href);
+    page.search = {query_js};
+    page.hash = "";
+    link = page.toString();
+  }} catch (error) {{}}
+  try {{
+    await navigator.clipboard.writeText(link);
+    button.textContent = {copied_js};
+  }} catch (error) {{
+    const field = document.createElement("textarea");
+    field.value = link;
+    document.body.appendChild(field);
+    field.select();
+    const copied = document.execCommand("copy");
+    field.remove();
+    button.textContent = copied ? {copied_js} : {error_js};
+  }}
+}});
+}})();
+</script>
 """
 
 

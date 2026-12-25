@@ -91,13 +91,19 @@ src = get_source(_cache_key())
 bt = (src.backtest if src.demo else load_backtest()) or {}
 carry = bt.get("carryover")
 scenarios = DemoSource(BUNDLE_FILE).scenarios if BUNDLE_FILE.exists() else []
+share_keys = ("mode", "team", "map", "side", "buy", "lang")
+query_values = {key: st.query_params.get(key) for key in share_keys if st.query_params.get(key) is not None}
+query_signature = tuple(sorted(query_values.items()))
+read_url_state = ("_timeout_query_signature" not in st.session_state
+                  or query_signature != st.session_state["_timeout_query_signature"])
+first_visit = not st.query_params and not st.session_state
 
 # ------------------------------------------------------------------ language and login
 
 st.sidebar.markdown("<div class='brand'>C9 <span>TIMEOUT</span></div>", unsafe_allow_html=True)
+query_lang = query_values.get("lang")
 lang = st.sidebar.segmented_control("Idioma · Language", list(LANGS), format_func=LANGS.get,
-                                    default=st.query_params.get("lang", "en"), key="lang") or "en"
-st.query_params["lang"] = lang
+                                    default=query_lang if query_lang in LANGS else "en", key="lang") or "en"
 
 
 def demo_password() -> str | None:
@@ -128,6 +134,7 @@ if src.demo:
 
 teams = src.teams()
 name_of = dict(zip(teams["team_id"], teams["name"]))
+c9_ids = set(teams.loc[teams["name"].isin(CLOUD9_TEAM_NAMES), "team_id"])
 
 
 def apply_scenario(scenario_data: dict) -> None:
@@ -140,16 +147,39 @@ def apply_scenario(scenario_data: dict) -> None:
     st.session_state["momentum"] = "Any"
     st.session_state["map_point"] = False
     st.session_state["started"] = True
+    st.session_state["sample_case_banner"] = False
 
 
 # Widget defaults live in session state, so scenarios can overwrite them without warnings.
 for state_key, default_value in {"mode": "scout", "side": "attacker", "round": 8, "map_point": False,
                                 "buy": "Full buy", "momentum": "Any"}.items():
     st.session_state.setdefault(state_key, default_value)
+if read_url_state:
+    requested_mode = query_values.get("mode")
+    requested_team = query_values.get("team")
+    if requested_mode in {"scout", "self"}:
+        st.session_state["mode"] = requested_mode
+    if requested_team in name_of:
+        team_mode = "self" if requested_team in c9_ids else "scout"
+        if requested_mode not in {"scout", "self"} or requested_mode != team_mode:
+            st.session_state["mode"] = team_mode
+        st.session_state["team"] = requested_team
+    if query_values.get("side") in {"attacker", "defender"}:
+        st.session_state["side"] = query_values["side"]
+    requested_buy = query_values.get("buy")
+    if requested_buy in set(BUY_ORDER) | {"Any"}:
+        st.session_state["buy"] = requested_buy
+        st.session_state["round"] = 1 if requested_buy == "Pistol" else 8
+if first_visit:
+    sample_case = ui.default_sample_scenario(scenarios, name_of)
+    if sample_case:
+        apply_scenario(sample_case)
+        st.session_state["sample_case_banner"] = True
+        st.session_state["sample_case_team"] = sample_case["team_id"]
+        st.session_state["sample_case_map"] = sample_case["map"]
 
 # ------------------------------------------------------------------ sidebar: who and where
 
-c9_ids = set(teams.loc[teams["name"].isin(CLOUD9_TEAM_NAMES), "team_id"])
 c9_opp = teams[teams["team_id"].isin(src.cloud9_opponents())].sort_values("series", ascending=False)["team_id"].tolist()
 ordered = c9_opp + [x for x in teams.sort_values("last_date", ascending=False)["team_id"] if x not in c9_opp]
 label_of = {team_row.team_id: f"{team_row.name}  ·  {team_row.series} {t(lang, 'series')}"
@@ -166,6 +196,13 @@ team_id = st.sidebar.selectbox(t(lang, "team"), options, format_func=lambda x: l
 team_name = name_of[team_id]
 
 map_counts = src.team_maps(team_id)
+if read_url_state and query_values.get("map"):
+    requested_map = next((name for name in map_counts.index
+                          if name.casefold() == query_values["map"].casefold()), None)
+    if requested_map:
+        st.session_state["map"] = requested_map
+    else:
+        st.session_state.pop("map", None)
 if st.session_state.get("map") not in map_counts.index:
     st.session_state.pop("map", None)
 mp = st.sidebar.selectbox(t(lang, "map"), map_counts.index.tolist(), key="map",
@@ -216,6 +253,11 @@ chips = [t(lang, "chip_maps", n=win["maps"]), t(lang, "chip_record", w=win["wins
          t(lang, "chip_rounds", n=win["rounds"]), t(lang, "chip_last", d=win["last"])]
 st.markdown(ui.hero(team_name, mp.title(), chips, t(lang, "kick_self" if self_scout else "kick_scout")),
             unsafe_allow_html=True)
+if st.session_state.get("sample_case_banner"):
+    if team_id != st.session_state.get("sample_case_team") or mp != st.session_state.get("sample_case_map"):
+        st.session_state["sample_case_banner"] = False
+    else:
+        st.info(t(lang, "sample_case_banner"))
 
 # ------------------------------------------------------------------ start here
 
@@ -296,6 +338,17 @@ with tab_card:
     c5.markdown("<div style='height:1.9rem'></div>", unsafe_allow_html=True)
     map_point = c5.toggle(t(lang, "map_point"), key="map_point", help=t(lang, "map_point_help"))
     pressure = "Overtime" if rnd > 24 else ("Map point" if map_point else None)
+
+    share_values = {
+        "mode": mode, "team": str(team_id), "map": mp.casefold(), "side": side,
+        "buy": buy if buy is not None else "Any", "lang": lang,
+    }
+    if query_values != share_values:
+        st.query_params.update(share_values)
+    st.session_state["_timeout_query_signature"] = tuple(sorted(share_values.items()))
+    st.html(ui.copy_link_button(
+        share_values, t(lang, "copy_link"), t(lang, "copy_link_copied"), t(lang, "copy_link_error")),
+        unsafe_allow_javascript=True)
 
     s = Situation(team_id, mp, side, buy=buy, momentum=momentum, pressure=pressure, since=since_s)
     card = src.card(s)
@@ -628,3 +681,63 @@ with tab_trust:
         if pr:
             with st.expander(t(lang, "sanity")):
                 st.write(pr)
+
+    st.divider()
+    st.subheader(t(lang, "real_match_title"))
+    st.caption(t(lang, "real_match_intro"))
+    case_studies = src.case_studies()
+    if not case_studies:
+        st.info(t(lang, "real_match_empty"))
+    else:
+        for index, case in enumerate(case_studies, 1):
+            heading = t(lang, "real_match_case", team=case["team"], opponent=case["opponent"],
+                        map=case["map"].title(), side=val(lang, case["side"]), date=case["match_date"])
+            with st.expander(f"{index}. {heading}", expanded=index == 1):
+                st.caption(t(lang, "real_match_sample", history=case["history_rounds"],
+                             match=case["match_rounds"]))
+                st.markdown(f"#### {t(lang, 'real_prematch_reads')}")
+                if not case["pre_match_reads"]:
+                    st.caption(t(lang, "real_no_reads"))
+                for item in case["pre_match_reads"]:
+                    read = Read(item["kind"], item["template"], item["params"], item["k"], item["n"],
+                                item["team_rate"], item["league_rate"])
+                    headline, evidence, _ = read.text(lang)
+                    result = item["evaluation"]
+                    status = t(lang, f"real_{result['status']}")
+                    st.markdown(f"**{headline}**  \n{evidence}")
+                    st.caption(t(lang, "real_read_result", status=status, hits=result["hits"],
+                                 rounds=result["rounds"]))
+
+                st.markdown(f"#### {t(lang, 'real_early_tells')}")
+                if not case["early_tells"]:
+                    st.caption(t(lang, "real_no_tells"))
+                for tell in case["early_tells"]:
+                    cue = (t(lang, "real_cue_utility", agent=tell["agent"].title(),
+                             ability=tell["ability"].replace("-", " "), zone=tell["zone"])
+                           if tell["cue_type"] == "utility" else
+                           t(lang, "real_cue_duel", zone=tell["zone"]))
+                    result = tell["evaluation"]
+                    st.caption(t(lang, "real_tell_result", cue=cue, site=tell["site"], k=tell["k"],
+                                 n_cue=tell["n_cue"], rate=pct(tell["rate"]),
+                                 status=t(lang, f"real_{result['status']}"), hits=result["hits"],
+                                 planted_rounds=result["planted_rounds"], unplanted=result["unplanted"]))
+
+                st.markdown(f"#### {t(lang, 'real_recent_changes')}")
+                if not case["changes"]:
+                    st.caption(t(lang, "real_no_changes"))
+                for change in case["changes"]:
+                    if change["kind"] in {"site", "retake"}:
+                        label = t(lang, "real_change_site", kind=kind_label(lang, change["kind"]),
+                                  site=change["site"])
+                    elif change["kind"] == "utility":
+                        label = t(lang, "real_change_utility", agent=change["agent"].title(),
+                                  ability=change["ability"].replace("-", " "), zone=change["zone"])
+                    else:
+                        label = kind_label(lang, change["kind"])
+                    result = change["evaluation"]
+                    direction = t(lang, "real_new" if change["shift"] > 0 else "real_dropped")
+                    st.caption(t(lang, "real_change_result", direction=direction, label=label,
+                                 recent=f"{change['k_recent']}/{change['n_recent']}",
+                                 prior=f"{change['k_prior']}/{change['n_prior']}",
+                                 status=t(lang, f"real_{result['status']}"), hits=result["hits"],
+                                 rounds=result["rounds"], rate=pct(result["rate"])))

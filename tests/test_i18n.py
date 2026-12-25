@@ -4,6 +4,7 @@ import pandas as pd
 
 from c9_timeout.analysis import Situation, build_reads, match_situation
 from c9_timeout.i18n import READS, UI, read_text, t, val
+from c9_timeout.ui import copy_link_button
 from tests.test_core import _df
 
 
@@ -39,3 +40,14 @@ def test_utility_counter_depends_on_ability_role():
     recon = read_text("en", "utility", base | {"ability_id": "recon-bolt"})[2]
     assert "smoke" in smoke.lower() and "info" in recon.lower() and smoke != recon
     assert "humo" in read_text("es", "utility", base | {"ability_id": "dark-cover"})[2]
+
+
+def test_copy_link_button_contains_the_shareable_filters():
+    markup = copy_link_button({"mode": "self", "team": "c9gc", "map": "lotus", "side": "attacker",
+                               "buy": "Full buy", "lang": "es"}, "Copy link", "Copied", "Failed")
+
+    assert "mode=self&amp;team" not in markup
+    assert "mode=self%26" not in markup
+    assert "mode=self" in markup and "team=c9gc" in markup and "map=lotus" in markup
+    assert "buy=Full+buy" in markup and "lang=es" in markup
+    assert "navigator.clipboard.writeText" in markup

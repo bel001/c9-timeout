@@ -35,3 +35,23 @@ and Replay with the generated maps.
 2. Synthetic reversals make it possible to discuss a parser failure without sharing a licensed feed.
 3. Keep historical tendencies separate from the next-match outcome that evaluates them.
 4. Check what actually ships: a good local run is not a substitute for validating the bundle and starting the demo.
+
+## Feedback on Junie and Air
+
+### What worked well
+
+- Junie carried multi-file features across analysis, both sources, the aggregate demo bundle, bilingual UI text and synthetic tests. The [Early tells change](https://github.com/bel001/c9-timeout/commit/ce0471e) and [recent-changes card](https://github.com/bel001/c9-timeout/commit/337a1b3) are concrete examples.
+- The [hot-reload fix](https://github.com/bel001/c9-timeout/commit/aaac5de) addressed a cached `DemoSource` surviving module reload, and the [Python 3.12 CI fix](https://github.com/bel001/c9-timeout/commit/bd55f07) came from an actual failing workflow rather than a guessed compatibility issue.
+- The current final check runs `uv run pytest -q` successfully with 54 tests, and the case-study report and demo bundle are both checked for aggregate-only output.
+
+### What was hard
+
+- Screen capture did not consistently show the desktop state described by the user. Some captures exposed old terminal scrollback, including a credential, so they were deleted; only the genuine Air screenshot that passed a privacy check was published.
+- Streamlit kept a cached source instance after a code reload, making a class-based `isinstance` check unreliable until the source cache key and shared interface were fixed.
+- Long workflows crossed many files and generated assets, so separating checked-in documentation and aggregate bundles from ignored video files and local credentials required explicit reviews of paths and staged content.
+
+### Suggestions for the JetBrains team
+
+1. Make screenshot capture report the active window and monitor, then show a preview that confirms it captured the expected IDE session before saving.
+2. Offer a local, opt-in sensitive-text preflight for screenshots and terminal output that flags likely credentials without printing or uploading their values.
+3. Add clearer Python hot-reload guidance or diagnostics for cached objects whose classes were reloaded, with a way to identify stale resources and invalidate them safely.

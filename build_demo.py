@@ -30,6 +30,7 @@ from c9_timeout.config import (
 from c9_timeout.mapdata import load_maps
 from c9_timeout.silhouette import build_all_shapes
 from c9_timeout.source import BUNDLE_FILE, LiveSource, card_to_json, layers_to_json, sit_key
+from scripts.case_studies import build_case_studies, write_markdown
 
 MIN_GAMES = 3
 BUYS = [None] + [b for b in BUY_ORDER if b != "Pistol"]
@@ -140,6 +141,7 @@ def build(n_teams: int, workers: int) -> dict:
     }
     bundle["backtest"] = load_backtest()
     bundle["scenarios"] = pick_scenarios(bundle)
+    bundle["case_studies"] = build_case_studies(_W["df"], pd.concat([s.ut for s in _W["src"].values()]), bundle)
     return bundle
 
 
@@ -212,6 +214,7 @@ def main() -> None:
     args = ap.parse_args()
     bundle = build(args.teams, args.workers)
     check_bundle(bundle)
+    write_markdown(bundle["case_studies"])
     BUNDLE_FILE.parent.mkdir(parents=True, exist_ok=True)
     with gzip.open(BUNDLE_FILE, "wt", encoding="utf-8") as f:
         json.dump(bundle, f, separators=(",", ":"))

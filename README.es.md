@@ -96,6 +96,21 @@ liga, más laxa que en las otras filas, así que es una señal fuerte, no una ga
 
 Los números de arriba provienen de `cache/backtest.json` tras una compilación completa. Son agregados, no datos de GRID.
 
+## Evidencia
+
+En la prueba walk-forward de 180 días, **1,372 marcas de señales tempranas** conservaron **52.9%** de su ventaja histórica;
+Opening utility conservó **45.4%** (5,780 marcas), las compras de Operator **42.0%** (964), la elección de sitio
+**10.5%** (606) y la ubicación del primer duelo **3.6%** (2,071). Carryover es la ventaja retenida frente a la liga,
+no la precisión bruta de una predicción.
+
+Tres comprobaciones reservadas, en el mismo mapa y lado, muestran tanto aciertos como límites:
+- **Cloud9 GC vs. SEN Otters**, ataque en Summit, 2026-08-17: la lectura de no comprar Op se mantuvo en **12/12** rondas; la lectura del sitio A falló (**3/9** plantas); las dos señales tempranas acertaron (**4/5** y **2/2** rondas con señal y planta). No hubo cambios recientes que pasaran los filtros.
+- **Cloud9 vs. NRG**, ataque en Haven, 2025-08-30: la lectura del sitio C acertó (**4/7** plantas); la señal de Viper acertó (**4/4** rondas con señal y planta, además de una ronda con señal sin planta); no se observaron otras tres señales. Los cambios recientes de utilidad fueron mixtos (**2 aciertos, 2 fallos**).
+- **Cloud9 vs. 100 Thieves**, ataque en Haven, 2025-08-25: la lectura del sitio C acertó (**6/11** plantas); una señal de Viper acertó (**3/3**), mientras que la señal basada en el primer duelo falló (**0/2**). Los cambios recientes de utilidad incluyeron **3 aciertos y 1 fallo**.
+
+Son tres ejemplos, no una estimación general de precisión. Los conteos agregados completos, incluidos todos los fallos y
+casos no observados, están en [docs/CASE_STUDIES.md](docs/CASE_STUDIES.md).
+
 ## Pruébalo
 
 **Demo alojada (sin instalar):** <https://c9-timeout.streamlit.app>. No hace falta contraseña. Si Streamlit muestra
@@ -103,7 +118,8 @@ Los números de arriba provienen de `cache/backtest.json` tras una compilación 
 `demo/bundle.json.gz`, un archivo solo con agregados para 25 equipos (Cloud9, Cloud9 GC y los equipos con más datos):
 tasas, conteos de rondas, cuadrículas de calor difuminadas, siluetas originales y rutas a nivel de zona. No contiene
 datos a nivel de evento (`tests/test_demo.py` y `build_demo.py` lo comprueban). Abre **Start here** y haz clic en uno
-de los tres casos.
+de los tres casos. GitHub Actions solicita la demo cada seis horas como medida temporal para mantenerla activa;
+elimina ese workflow después del 8 de febrero de 2027.
 
 **Versión completa (local, los 160 equipos, cualquier periodo, marcadores individuales de duelos y plantas):** sigue
 los pasos de abajo.

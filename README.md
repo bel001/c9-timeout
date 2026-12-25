@@ -90,6 +90,20 @@ the other rows, so read it as a strong signal, not a guarantee.
 
 The numbers above come from `cache/backtest.json` after a full build. They are aggregates, not GRID data.
 
+## Evidence
+
+In the 180-day walk-forward, **1,372 early-tell flags** retained **52.9%** of their historical edge; opening utility
+retained **45.4%** (5,780 flags), Operator buys **42.0%** (964), site choice **10.5%** (606), and first-duel
+location **3.6%** (2,071). Carryover is retained edge over the league, not raw prediction accuracy.
+
+Three held-out same-map, same-side match checks show the limits as well as the hits:
+- **Cloud9 GC vs. SEN Otters**, Summit attack, 2026-08-17: the no-Op read held in **12/12** rounds; the A-site read missed (**3/9** plants); both early tells hit (**4/5** and **2/2** planted cue rounds). No recent-change item qualified.
+- **Cloud9 vs. NRG**, Haven attack, 2025-08-30: the C-site read hit (**4/7** plants); the Viper cue hit (**4/4** planted cue rounds, plus one cue round without a plant); three other tells were not observed. Recent utility changes were mixed (**2 hits, 2 misses**).
+- **Cloud9 vs. 100 Thieves**, Haven attack, 2025-08-25: the C-site read hit (**6/11** plants); a Viper tell hit (**3/3**), while the opening-duel tell missed (**0/2**). Recent utility changes included **3 hits and 1 miss**.
+
+These three cases are examples, not a general accuracy estimate. The full aggregate counts, including every miss and
+not-observed result, are in [docs/CASE_STUDIES.md](docs/CASE_STUDIES.md).
+
 ## Try it
 
 **Hosted demo (no install):** <https://c9-timeout.streamlit.app>. No password is needed. If Streamlit shows
@@ -97,6 +111,8 @@ The numbers above come from `cache/backtest.json` after a full build. They are a
 `demo/bundle.json.gz`, an aggregates-only file for 25 teams (Cloud9, Cloud9 GC and the teams with the most data):
 rates, round counts, blurred heat grids, original silhouettes and zone-level routes. It contains no event-level data
 (`tests/test_demo.py` and `build_demo.py` check that). Open **Start here** and click one of the three cases.
+GitHub Actions requests the demo every six hours as a best-effort keepalive; remove that workflow after
+February 8, 2027.
 
 **Full version (local, all 160 teams, any date window, individual duel and plant markers):** follow the steps below.
 

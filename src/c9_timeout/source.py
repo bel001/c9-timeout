@@ -32,7 +32,7 @@ from .silhouette import SHAPE_SIZE, build_all_shapes, shape_png, write_shapes
 
 BUNDLE_FILE = PROJECT_DIR / "demo" / "bundle.json.gz"
 # Bump when a source's interface changes: it invalidates objects cached across hot reloads.
-SOURCE_VERSION = "4"
+SOURCE_VERSION = "5"
 REPLAY_STEP, REPLAY_END = 5, 40
 TILE_KEYS = ("n", "win", "op_rate", "op_holders", "fk_won", "fk_time", "site_share", "plant_rate", "plant_time",
              "retake_win")
@@ -198,6 +198,15 @@ class LiveSource:
             league = league[league["date"] >= since]
         return analyze_weapon_buy_profile(team, league)
 
+    @cached_property
+    def _case_study_data(self) -> list[dict]:
+        from scripts.case_studies import build_case_studies
+
+        return build_case_studies(self.df, self.ut, {"teams": self.teams().to_dict("records")})
+
+    def case_studies(self) -> list[dict]:
+        return self._case_study_data
+
 
 def _replay(rows: pd.DataFrame, casts: pd.DataFrame) -> list[dict]:
     """Zone-level counts per 5 s window: utility casts, opening duels won, opening duels lost."""
@@ -263,6 +272,7 @@ class DemoSource:
             self.b = json.load(f)
         self.backtest = self.b.get("backtest")
         self.scenarios = self.b.get("scenarios", [])
+        self._case_studies = self.b.get("case_studies", [])
 
     def teams(self) -> pd.DataFrame:
         return pd.DataFrame(self.b["teams"])
@@ -337,3 +347,6 @@ class DemoSource:
 
     def weapon_buy_profile(self, team_id: str, mp: str, side: str, since: str) -> dict | None:
         return self._tm(Situation(team_id, mp, side)).get("weapon_buys")
+
+    def case_studies(self) -> list[dict]:
+        return self._case_studies

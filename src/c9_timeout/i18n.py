@@ -23,6 +23,12 @@ VALUES = {
 UI = {
     # onboarding, demo, login
     "start_title": ("Start here", "Empieza aquí"),
+    "sample_case_banner": ("Showing a sample case. Change team or map on the left.",
+                            "Se muestra un caso de ejemplo. Cambia el equipo o el mapa a la izquierda."),
+    "copy_link": ("Copy link to this card", "Copiar enlace de esta tarjeta"),
+    "copy_link_copied": ("Link copied", "Enlace copiado"),
+    "copy_link_error": ("Copy failed. Copy the URL from your browser.",
+                         "No se pudo copiar. Copia la URL desde el navegador."),
     "start_steps": ("**1.** Pick the opponent and the map on the left.  **2.** Set the round situation you see at the "
                     "timeout.  **3.** Read the top cards: what they usually do, how to counter it, and whether that "
                     "habit tends to repeat next match. Or try a ready-made case:",
@@ -343,6 +349,49 @@ UI = {
                       "tarjeta ordena las lecturas según este historial."),
     "sanity": ("Sanity check: predicting the plant site and the Op buy",
                "Comprobación: predecir el sitio del plante y la compra del Op"),
+    "real_match_title": ("Real match check", "Comprobación con partidos reales"),
+    "real_match_intro": ("These are held-out matches: every read was built from the same team's previous 180 days "
+                         "on that map and side, before match day. Reads and tells are hits only when a majority of "
+                         "observed rounds support them; recent changes are hits when the match rate is closer to the "
+                         "pre-match recent rate than to the earlier rate. Unplanted cue rounds are shown separately.",
+                         "Estos partidos se reservaron para comprobar las lecturas: cada una se construyó con los 180 "
+                         "días anteriores del mismo equipo, mapa y lado. Una lectura o señal cuenta como acierto solo "
+                         "si la mayoría de las rondas observadas la respalda; un cambio reciente cuenta si la tasa del "
+                         "partido se acerca más a la tasa reciente que a la anterior. Las señales sin plante se cuentan "
+                         "por separado."),
+    "real_match_empty": ("No real-match cases are available in this data source.",
+                         "No hay casos de partidos reales disponibles en esta fuente."),
+    "real_match_case": ("{team} vs. {opponent} · {map} · {side} · {date}",
+                        "{team} vs. {opponent} · {map} · {side} · {date}"),
+    "real_match_sample": ("Pre-match window: {history} team-rounds · match: {match} rounds on this side",
+                          "Periodo previo: {history} rondas del equipo · partido: {match} rondas de este lado"),
+    "real_prematch_reads": ("Pre-match reads", "Lecturas previas al partido"),
+    "real_early_tells": ("Early tells", "Señales tempranas"),
+    "real_recent_changes": ("What changed", "Qué cambió"),
+    "real_no_reads": ("No read passed the app's filters.", "Ninguna lectura pasó los filtros de la app."),
+    "real_no_tells": ("No early tell passed the app's filters.",
+                      "Ninguna señal temprana pasó los filtros de la app."),
+    "real_no_changes": ("No recent-change item passed the app's filters.",
+                        "Ningún cambio reciente pasó los filtros de la app."),
+    "real_read_result": ("Match result: {status} · {hits}/{rounds} observed rounds",
+                         "Resultado en el partido: {status} · {hits}/{rounds} rondas observadas"),
+    "real_cue_utility": ("{agent} {ability} from {zone}", "{agent} {ability} desde {zone}"),
+    "real_cue_duel": ("opening duel in {zone}", "primer duelo en {zone}"),
+    "real_tell_result": ("{cue} predicted {site} ({k}/{n_cue}, {rate} pre-match). Match: {status}; "
+                         "{hits}/{planted_rounds} planted cue rounds, cue rounds without a plant: {unplanted}.",
+                         "{cue} apuntaba a {site} ({k}/{n_cue}, {rate} antes del partido). Partido: {status}; "
+                         "{hits}/{planted_rounds} rondas con señal y plante; señales sin plante: {unplanted}."),
+    "real_change_result": ("{direction}: {label} · recent {recent}; earlier {prior}. Match: {status} · "
+                           "{hits}/{rounds} ({rate}).",
+                           "{direction}: {label} · reciente {recent}; anterior {prior}. Partido: {status} · "
+                           "{hits}/{rounds} ({rate})."),
+    "real_change_site": ("{kind} on {site}", "{kind} en {site}"),
+    "real_change_utility": ("{agent} {ability} from {zone}", "{agent} {ability} desde {zone}"),
+    "real_new": ("New", "Nuevo"),
+    "real_dropped": ("Dropped", "Abandonado"),
+    "real_hit": ("hit", "acierto"),
+    "real_miss": ("miss", "fallo"),
+    "real_not_observed": ("not observed", "no observado"),
     # plots
     "p_duel_won": ("Opening duel won", "Primer duelo ganado"),
     "p_duel_lost": ("Opening duel lost", "Primer duelo perdido"),

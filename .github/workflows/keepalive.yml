@@ -1,0 +1,16 @@
+name: Keep hosted demo awake
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Request hosted demo
+        run: curl --location --output /dev/null --fail --silent --show-error --max-time 90 --retry 2 --retry-delay 5 --retry-connrefused https://c9-timeout.streamlit.app || true

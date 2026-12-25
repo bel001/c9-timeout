@@ -17,12 +17,11 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-try:
-    import c9_timeout  # noqa: F401
-except ImportError:  # hosted without `pip install -e .`
-    sys.path.insert(0, str(Path(__file__).parent / "src"))
+SRC_PATH = str(Path(__file__).parent / "src")
+if SRC_PATH in sys.path:
+    sys.path.remove(SRC_PATH)
+sys.path.insert(0, SRC_PATH)
 
-from c9_timeout import ui
 from c9_timeout.analysis import Read, Situation, carryover_for, pct, rank_reads
 from c9_timeout.backtest import load_backtest, trust_key, trust_label
 from c9_timeout.config import (
@@ -34,9 +33,13 @@ from c9_timeout.mapdata import MapInfo, download_callouts, load_maps
 from c9_timeout.plots import operator_map, round_timeline, tactical_map, trust_chart, utility_map
 from c9_timeout.report import timeout_card_html
 from c9_timeout.source import BUNDLE_FILE, SOURCE_VERSION, DemoSource, LiveSource
+from c9_timeout.ui import (
+    CSS, change_text, copy_link_button, default_sample_scenario, evidence_label, hero, read_card, section, tell_parts,
+    tile, tiles,
+)
 
 st.set_page_config(page_title="C9 TIMEOUT", page_icon="🕐", layout="wide")
-st.markdown(ui.CSS, unsafe_allow_html=True)
+st.markdown(CSS, unsafe_allow_html=True)
 
 FORCE_DEMO = os.environ.get("C9_TIMEOUT_DEMO") == "1"
 LIVE = ROUNDS_FILE.exists() and UTILITY_FILE.exists() and not FORCE_DEMO
@@ -171,7 +174,7 @@ if read_url_state:
         st.session_state["buy"] = requested_buy
         st.session_state["round"] = 1 if requested_buy == "Pistol" else 8
 if first_visit:
-    sample_case = ui.default_sample_scenario(scenarios, name_of)
+    sample_case = default_sample_scenario(scenarios, name_of)
     if sample_case:
         apply_scenario(sample_case)
         st.session_state["sample_case_banner"] = True
@@ -251,7 +254,7 @@ st.sidebar.markdown(f"<div class='legal'>{RIOT_NOTICE}</div>", unsafe_allow_html
 
 chips = [t(lang, "chip_maps", n=win["maps"]), t(lang, "chip_record", w=win["wins"], l=win["maps"] - win["wins"]),
          t(lang, "chip_rounds", n=win["rounds"]), t(lang, "chip_last", d=win["last"])]
-st.markdown(ui.hero(team_name, mp.title(), chips, t(lang, "kick_self" if self_scout else "kick_scout")),
+st.markdown(hero(team_name, mp.title(), chips, t(lang, "kick_self" if self_scout else "kick_scout")),
             unsafe_allow_html=True)
 if st.session_state.get("sample_case_banner"):
     if team_id != st.session_state.get("sample_case_team") or mp != st.session_state.get("sample_case_map"):
@@ -307,7 +310,7 @@ def delta_pp(value: float | None, league: float | None) -> str:
 
 def conf_chip(rd: Read) -> str:
     cls = {"High": "good", "Medium": "mid", "Low": "bad"}[rd.confidence]
-    return f"<span class='chip {cls}'>{ui.evidence_label(rd, lang)}</span>"
+    return f"<span class='chip {cls}'>{evidence_label(rd, lang)}</span>"
 
 
 # ------------------------------------------------------------------ Timeout card
@@ -346,7 +349,7 @@ with tab_card:
     if query_values != share_values:
         st.query_params.update(share_values)
     st.session_state["_timeout_query_signature"] = tuple(sorted(share_values.items()))
-    st.html(ui.copy_link_button(
+    st.html(copy_link_button(
         share_values, t(lang, "copy_link"), t(lang, "copy_link_copied"), t(lang, "copy_link_error")),
         unsafe_allow_javascript=True)
 
@@ -369,25 +372,25 @@ with tab_card:
         holder = next(iter(tp.get("op_holders") or {}), "")
         if side == "attacker":
             split = " ".join(f"{k}{round(100 * v)}" for k, v in sorted((tp.get("site_share") or {}).items()))
-            last_tile = ui.tile(t(lang, "t_plant"), split or "–",
+            last_tile = tile(t(lang, "t_plant"), split or "–",
                                 sub=t(lang, "t_plant_sub", p=pct(tp.get("plant_rate", float("nan"))),
                                       t=tp.get("plant_time", float("nan"))), delay=.24, lang=lang)
         else:
             rt_ = tp.get("retake_win") or {}
             weak = min(rt_.items(), key=lambda kv: kv[1][0] / kv[1][1]) if rt_ else None
-            last_tile = ui.tile(t(lang, "t_retake"), f"{weak[0]} {weak[1][0]}/{weak[1][1]}" if weak else "–",
+            last_tile = tile(t(lang, "t_retake"), f"{weak[0]} {weak[1][0]}/{weak[1][1]}" if weak else "–",
                                 sub=t(lang, "t_retake_sub"), delay=.24, lang=lang)
-        st.markdown(ui.tiles([
-            ui.tile(t(lang, "t_win"), pct(tp["win"]), tp["win"], lp.get("win"), delay=0, lang=lang),
-            ui.tile(t(lang, "t_op"), pct(tp["op_rate"]), tp["op_rate"], lp.get("op_rate"),
+        st.markdown(tiles([
+            tile(t(lang, "t_win"), pct(tp["win"]), tp["win"], lp.get("win"), delay=0, lang=lang),
+            tile(t(lang, "t_op"), pct(tp["op_rate"]), tp["op_rate"], lp.get("op_rate"),
                     sub=t(lang, "t_holder", h=holder) if holder else t(lang, "t_noholder"), delay=.08, lang=lang),
-            ui.tile(t(lang, "t_fk"), pct(tp["fk_won"]), tp["fk_won"], lp.get("fk_won"),
+            tile(t(lang, "t_fk"), pct(tp["fk_won"]), tp["fk_won"], lp.get("fk_won"),
                     sub=t(lang, "t_fk_sub", t=tp.get("fk_time") or 0), delay=.16, lang=lang),
             last_tile,
         ]), unsafe_allow_html=True)
 
         reads = rank_reads(card["reads"], carry)
-        st.markdown(ui.section(t(lang, "the_read")), unsafe_allow_html=True)
+        st.markdown(section(t(lang, "the_read")), unsafe_allow_html=True)
         if not compact:
             with st.expander(t(lang, "how_to_read")):
                 st.markdown(t(lang, "how_to_read_body"))
@@ -396,7 +399,7 @@ with tab_card:
         for i, rd in enumerate(reads[:3 if compact else 4], 1):
             chip, key = trust_chip(rd.kind)
             h, e, c = rd.text(lang)
-            st.markdown(ui.read_card(i, rd.kind, h, e, c, conf_chip(rd) + chip, key, lang=lang),
+            st.markdown(read_card(i, rd.kind, h, e, c, conf_chip(rd) + chip, key, lang=lang),
                         unsafe_allow_html=True)
         if len(reads) > 4 and not compact:
             with st.expander(t(lang, "more_reads", n=len(reads) - 4)):
@@ -405,24 +408,24 @@ with tab_card:
                     st.markdown(f"**{h}**: {e}. {t(lang, 'counter_word')}: {c}")
 
         if side == "attacker":
-            st.markdown(ui.section(t(lang, "tells_title")), unsafe_allow_html=True)
+            st.markdown(section(t(lang, "tells_title")), unsafe_allow_html=True)
             st.caption(t(lang, "tells_note"))
             if tells.empty:
                 st.info(t(lang, "tells_none"))
             tell_chip, tell_key = trust_chip("tell")
             for i, row in enumerate(tells.to_dict("records"), 1):
-                h, e, c = ui.tell_parts(row, lang)
+                h, e, c = tell_parts(row, lang)
                 tell_read = Read("tell", "tell", {}, int(row["k"]), int(row["n_cue"]), row["rate"], row["base"])
-                st.markdown(ui.read_card(i, "tell", h, e, c, conf_chip(tell_read) + tell_chip, tell_key, lang=lang),
+                st.markdown(read_card(i, "tell", h, e, c, conf_chip(tell_read) + tell_chip, tell_key, lang=lang),
                             unsafe_allow_html=True)
 
-        st.markdown(ui.section(t(lang, "changes_title")), unsafe_allow_html=True)
+        st.markdown(section(t(lang, "changes_title")), unsafe_allow_html=True)
         st.caption(t(lang, "changes_note"))
         changes = src.recent_changes(team_id, mp, side, since_s)
         if changes.empty:
             st.info(t(lang, "changes_none"))
         for row in changes.to_dict("records"):
-            st.markdown(f"- {ui.change_text(row, lang)}")
+            st.markdown(f"- {change_text(row, lang)}")
 
         stats = [(t(lang, "t_win"), pct(tp["win"])),
                  ("Operator", pct(tp["op_rate"]) + (f" ({holder})" if holder else "")),
@@ -445,7 +448,7 @@ with tab_map:
                                    format_func=lambda view_option: t(lang, "view_" + view_option)) or "map"
         if view == "replay":
             st.caption(t(lang, "replay_caption"))
-            st.markdown(ui.section(f"{team_name} · {sit_label}"), unsafe_allow_html=True)
+            st.markdown(section(f"{team_name} · {sit_label}"), unsafe_allow_html=True)
             st.plotly_chart(round_timeline(layers["replay"], info, lang=lang, shape_png=map_shape),
                             width="stretch",
                             config={"displaylogo": False})
@@ -465,14 +468,14 @@ with tab_map:
                                    shape_png=map_shape, tells=tells)
                 st.plotly_chart(fig, width="stretch", config={"scrollZoom": True, "displaylogo": False})
             with right:
-                st.markdown(ui.section(t(lang, "top_routes")), unsafe_allow_html=True)
+                st.markdown(section(t(lang, "top_routes")), unsafe_allow_html=True)
                 rt = layers["routes"]
                 if rt.empty:
                     st.caption(t(lang, "few_moves"))
                 for rr in rt.head(8).to_dict("records"):
                     st.markdown(f"**{rr['from']} › {rr['to']}**  \n"
                                 + t(lang, "route_line", r=rr["rounds"], s=rr["share"], t=rr["t"] or 0))
-                st.markdown(ui.section(t(lang, "opening_duels")), unsafe_allow_html=True)
+                st.markdown(section(t(lang, "opening_duels")), unsafe_allow_html=True)
                 for z, k, share, league in layers["zones"]:
                     st.markdown(f"**{z}**  \n" + t(lang, "duel_line", k=k, s=share, l=league))
 
@@ -488,7 +491,7 @@ with tab_operator:
         if not operator["rounds"]:
             st.info(t(lang, "operator_no_rounds"))
 
-        st.markdown(ui.section(t(lang, "operator_buy_section")), unsafe_allow_html=True)
+        st.markdown(section(t(lang, "operator_buy_section")), unsafe_allow_html=True)
         buy_rows = [{
             t(lang, "operator_buy"): val(lang, row["buy"]),
             t(lang, "operator_team_op_rounds"):
@@ -508,7 +511,7 @@ with tab_operator:
             })
             st.caption(t(lang, "low_sample_note", n=5))
 
-        st.markdown(ui.section(t(lang, "operator_holders_section")), unsafe_allow_html=True)
+        st.markdown(section(t(lang, "operator_holders_section")), unsafe_allow_html=True)
         st.caption(t(lang, "operator_share_note"))
         if operator["holders"]:
             holder_table = pd.DataFrame([{
@@ -523,7 +526,7 @@ with tab_operator:
         else:
             st.caption(t(lang, "operator_no_holders"))
 
-        st.markdown(ui.section(t(lang, "operator_death_section")), unsafe_allow_html=True)
+        st.markdown(section(t(lang, "operator_death_section")), unsafe_allow_html=True)
         death = operator["death"]
         if death["known_rounds"]:
             st.metric(t(lang, "operator_death_section"), t(lang, "operator_death_summary",
@@ -546,7 +549,7 @@ with tab_operator:
         else:
             st.caption(t(lang, "operator_no_known"))
 
-        st.markdown(ui.section(t(lang, "operator_zones_section")), unsafe_allow_html=True)
+        st.markdown(section(t(lang, "operator_zones_section")), unsafe_allow_html=True)
         if operator["zones"]:
             zone_table = pd.DataFrame([{
                 t(lang, "operator_zone"): row["zone"],
@@ -560,7 +563,7 @@ with tab_operator:
         else:
             st.caption(t(lang, "operator_no_zones"))
 
-        st.markdown(ui.section(t(lang, "weapon_buy_section")), unsafe_allow_html=True)
+        st.markdown(section(t(lang, "weapon_buy_section")), unsafe_allow_html=True)
         weapon_buys = src.weapon_buy_profile(team_id, mp, side, since_s)
         if weapon_buys is None:
             st.caption(t(lang, "weapon_buy_old_bundle"))
